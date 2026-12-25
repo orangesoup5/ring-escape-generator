@@ -469,6 +469,10 @@
       cursor: pointer;
     }
 
+    .field label.check-row {
+      justify-content: flex-start;
+    }
+
     .check-row {
       display: flex;
       align-items: center;
@@ -804,7 +808,7 @@
       <div class="stage-header">
         <div class="brand">
           <h1>旋转缺口圆环逃离生成器</h1>
-          <p>零外部依赖离线版 · 支持 1:1 / 9:16 高清画布 · 贴图与语音可随时替换</p>
+          <p>v2.4 · 零外部依赖离线版 · 1:1 / 9:16 高清 · 拖拽导入 · 独立三音轨</p>
         </div>
         <div id="statusPill" class="status-pill">
           <span class="status-dot"></span>
@@ -3746,13 +3750,22 @@
           return results;
         }
 
+        // Case-insensitive file-drag detector (works across Explorer, Chrome, Edge, WebView)
+        const hasFiles = (e) => {
+          const dt = e.dataTransfer;
+          if (!dt) return false;
+          if (dt.types && Array.from(dt.types).some((t) => String(t).toLowerCase() === "files")) return true;
+          if (dt.items && Array.from(dt.items).some((it) => it.kind === "file")) return true;
+          return !!(dt.files && dt.files.length > 0);
+        };
+
         // Bind dedicated drop zones
         function setupDropZone(zoneId, onFiles) {
           const zone = el(zoneId);
           if (!zone) return;
           let depth = 0;
           zone.addEventListener("dragenter", (e) => {
-            if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes("Files")) return;
+            if (!hasFiles(e)) return;
             e.preventDefault();
             e.stopPropagation();
             depth++;
@@ -3760,7 +3773,7 @@
             globalOverlay.classList.remove("show");
           });
           zone.addEventListener("dragover", (e) => {
-            if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes("Files")) return;
+            if (!hasFiles(e)) return;
             e.preventDefault();
             e.stopPropagation();
             e.dataTransfer.dropEffect = "copy";
@@ -3816,7 +3829,13 @@
         });
 
         // Global fallback drag-and-drop (anywhere on canvas or page auto-classifies files)
-        const hasFiles = (e) => !!e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files");
+        const resetDragUI = () => {
+          globalDragDepth = 0;
+          globalOverlay.classList.remove("show");
+          document.querySelectorAll(".drop-zone.drag-over").forEach((z) => z.classList.remove("drag-over"));
+        };
+        window.addEventListener("dragend", resetDragUI);
+        window.addEventListener("blur", resetDragUI);
         window.addEventListener("dragenter", (e) => {
           if (!hasFiles(e)) return;
           e.preventDefault();
