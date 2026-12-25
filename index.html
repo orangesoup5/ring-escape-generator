@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>旋转缺口圆环逃离生成器 v3.2（零依赖离线版）</title>
+  <title>旋转缺口圆环逃离生成器 v3.3（零依赖离线版）</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ffffff'/%3E%3Cpath d='M48 16 A22 22 0 1 1 32 10' fill='none' stroke='%23111827' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%23ff8fb1' stroke='%23e60012' stroke-width='2'/%3E%3C/svg%3E" />
   <style>
     :root {
@@ -932,7 +932,7 @@
       <div class="stage-header">
         <div class="brand">
           <h1>旋转缺口圆环逃离生成器</h1>
-          <p>v3.2 · 零外部依赖离线版 · 1:1 / 9:16 高清 · 双击滑块复位 · 自动记忆</p>
+          <p>v3.3 · 零外部依赖离线版 · 标准MP4手机兼容 · 码率控制 · 自动记忆</p>
         </div>
         <div id="statusPill" class="status-pill">
           <span class="status-dot"></span>
@@ -1834,13 +1834,35 @@
             <label>自动停录尾音留白 <span class="val" id="valRecTailSec">0.6 s</span></label>
             <input type="range" id="rngRecTailSec" min="0" max="2" step="0.1" value="0.6" />
           </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="exportFormat">导出视频格式</label>
+              <select id="exportFormat">
+                <option value="mp4" selected>MP4（H.264 · 自动转标准MP4）</option>
+                <option value="webm">WebM（VP9/VP8 · 体积更小）</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="exportQuality">画质与目标码率</label>
+              <select id="exportQuality">
+                <option value="compact">省流小体积（约 3 Mbps）</option>
+                <option value="balanced" selected>均衡推荐（约 5 Mbps）</option>
+                <option value="high">高清（约 8 Mbps）</option>
+                <option value="ultra">高码率（约 14 Mbps）</option>
+              </select>
+            </div>
+          </div>
+          <label class="check-row">
+            <input type="checkbox" id="chkMobileCompatRec" checked />
+            手机兼容模式（录制锁定 ≤60fps 恒定帧率并转为标准 MP4）
+          </label>
           <label class="check-row">
             <input type="checkbox" id="chkFixWebmDuration" checked />
             自动修补 WebM 视频总时长元数据（方便剪辑软件识别）
           </label>
           <button type="button" id="btnCaptureCover2" class="btn-primary">📷 一键保存当前帧高清无 UI 封面图 (.PNG)</button>
           <div class="sub-note" style="padding:6px 9px;font-size:11px;">
-            点击「从头开始录制」时会自动先启动编码器再播放入场音频，避免开头吞字；到达上限后会保留尾音留白再自动弹出预览导出框。
+            Chrome 直出的 MP4 是分片格式（fMP4），部分手机相册会误读成只有 1 秒；导出时已自动用纯前端将其转为<strong>标准非分片 MP4（含完整时长与 faststart）</strong>。若浏览器内置 H.264 编码器依然把体积放很大，可改选 <strong>WebM (VP9)</strong>。
           </div>
         </div>
       </details>
@@ -2262,6 +2284,9 @@
         recAutoStopMode: "on_pause",
         recTailSec: 0.6,
         fixWebmDuration: true,
+        exportFormat: "mp4",
+        exportQuality: "balanced",
+        mobileCompatRec: true,
         autoSave: true,
         // Physics & seed
         seed: 82,
@@ -2625,6 +2650,398 @@
           return new Blob([headPrefix, newInfoElem, blob.slice(infoEnd)], { type: blob.type });
         } catch (_) {
           return blob;
+        }
+      }
+
+      // Pure-JS fragmented MP4 (fMP4) -> Standard non-fragmented faststart MP4 remuxer
+      // Fixes Chromium MediaRecorder fMP4 (mvhd.duration=0 / missing mehd / 0.9s tkhd) that
+      // makes mobile Gallery apps display only ~1s while desktop/QQ players scan all moof chunks.
+      function mp4ReadBoxes(u8, start = 0, end = u8.length) {
+        const res = [];
+        const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+        let pos = start;
+        while (pos + 8 <= end) {
+          let sz = dv.getUint32(pos, false);
+          const type = String.fromCharCode(u8[pos + 4], u8[pos + 5], u8[pos + 6], u8[pos + 7]);
+          let hlen = 8;
+          if (sz === 1) {
+            if (pos + 16 > end) break;
+            const hi = dv.getUint32(pos + 8, false);
+            const lo = dv.getUint32(pos + 12, false);
+            sz = hi * 4294967296 + lo;
+            hlen = 16;
+          } else if (sz === 0) {
+            sz = end - pos;
+          }
+          if (sz < hlen || pos + sz > end) break;
+          res.push({ type, pos, size: sz, hlen });
+          pos += sz;
+        }
+        return res;
+      }
+
+      function mp4WriteU64(dv, off, val) {
+        const hi = Math.floor(val / 4294967296);
+        const lo = val >>> 0;
+        dv.setUint32(off, hi, false);
+        dv.setUint32(off + 4, lo, false);
+      }
+
+      function mp4MakeBox(type, parts) {
+        let total = 8;
+        for (const p of parts) total += p.byteLength;
+        const out = new Uint8Array(total);
+        const dv = new DataView(out.buffer);
+        dv.setUint32(0, total, false);
+        out[4] = type.charCodeAt(0);
+        out[5] = type.charCodeAt(1);
+        out[6] = type.charCodeAt(2);
+        out[7] = type.charCodeAt(3);
+        let off = 8;
+        for (const p of parts) {
+          out.set(p, off);
+          off += p.byteLength;
+        }
+        return out;
+      }
+
+      async function remuxFmp4ToStandardMp4(blob) {
+        try {
+          if (!blob || blob.size < 64) return { blob, remuxed: false };
+          const rawBuf = await blob.arrayBuffer();
+          const u8 = new Uint8Array(rawBuf);
+          const dv = new DataView(rawBuf);
+          const top = mp4ReadBoxes(u8, 0, u8.length);
+          const moovB = top.find((b) => b.type === "moov");
+          if (!moovB) return { blob, remuxed: false };
+          const moovKids = mp4ReadBoxes(u8, moovB.pos + moovB.hlen, moovB.pos + moovB.size);
+          const mvexB = moovKids.find((b) => b.type === "mvex");
+          if (!mvexB) return { blob, remuxed: false }; // Already standard non-fragmented MP4
+
+          const trex = new Map();
+          for (const tb of mp4ReadBoxes(u8, mvexB.pos + mvexB.hlen, mvexB.pos + mvexB.size)) {
+            if (tb.type === "trex" && tb.size >= tb.hlen + 24) {
+              const off = tb.pos + tb.hlen + 4;
+              const tid = dv.getUint32(off, false);
+              trex.set(tid, {
+                ddur: dv.getUint32(off + 8, false),
+                dsz: dv.getUint32(off + 12, false),
+                dflg: dv.getUint32(off + 16, false),
+              });
+            }
+          }
+
+          const mvhdB = moovKids.find((b) => b.type === "mvhd");
+          if (!mvhdB) return { blob, remuxed: false };
+          const mvhdOrig = u8.slice(mvhdB.pos, mvhdB.pos + mvhdB.size);
+          const mvhdVer = mvhdOrig[8];
+          const mvhdTs = new DataView(mvhdOrig.buffer).getUint32(mvhdVer === 1 ? 28 : 20, false) || 1000;
+
+          const tracks = new Map();
+          const trackOrder = [];
+          for (const kb of moovKids) {
+            if (kb.type !== "trak") continue;
+            const tkKids = mp4ReadBoxes(u8, kb.pos + kb.hlen, kb.pos + kb.size);
+            const tkhdB = tkKids.find((b) => b.type === "tkhd");
+            const mdiaB = tkKids.find((b) => b.type === "mdia");
+            if (!tkhdB || !mdiaB) continue;
+            const tkhdVer = u8[tkhdB.pos + tkhdB.hlen];
+            const tid = dv.getUint32(tkhdB.pos + tkhdB.hlen + (tkhdVer === 1 ? 20 : 12), false);
+            const mdiaKids = mp4ReadBoxes(u8, mdiaB.pos + mdiaB.hlen, mdiaB.pos + mdiaB.size);
+            const mdhdB = mdiaKids.find((b) => b.type === "mdhd");
+            const hdlrB = mdiaKids.find((b) => b.type === "hdlr");
+            const minfB = mdiaKids.find((b) => b.type === "minf");
+            if (!mdhdB || !hdlrB || !minfB) continue;
+            const mdhdVer = u8[mdhdB.pos + mdhdB.hlen];
+            const mdhdTs = dv.getUint32(mdhdB.pos + mdhdB.hlen + (mdhdVer === 1 ? 20 : 12), false) || 1;
+            const hOff = hdlrB.pos + hdlrB.hlen + 8;
+            const htype = String.fromCharCode(u8[hOff], u8[hOff + 1], u8[hOff + 2], u8[hOff + 3]);
+            const minfKids = mp4ReadBoxes(u8, minfB.pos + minfB.hlen, minfB.pos + minfB.size);
+            const stblB = minfKids.find((b) => b.type === "stbl");
+            if (!stblB) continue;
+            const stsdB = mp4ReadBoxes(u8, stblB.pos + stblB.hlen, stblB.pos + stblB.size).find((b) => b.type === "stsd");
+            if (!stsdB) continue;
+            tracks.set(tid, {
+              tid,
+              htype,
+              tkhd: u8.slice(tkhdB.pos, tkhdB.pos + tkhdB.size),
+              tkhdVer,
+              mdhd: u8.slice(mdhdB.pos, mdhdB.pos + mdhdB.size),
+              mdhdVer,
+              mdhdTs,
+              hdlr: u8.subarray(hdlrB.pos, hdlrB.pos + hdlrB.size),
+              minfOther: minfKids.filter((m) => m.type !== "stbl").map((m) => u8.subarray(m.pos, m.pos + m.size)),
+              stsd: u8.subarray(stsdB.pos, stsdB.pos + stsdB.size),
+              frags: [],
+              samples: [],
+              chunkRelOff: 0,
+            });
+            trackOrder.push(tid);
+          }
+          if (trackOrder.length === 0) return { blob, remuxed: false };
+
+          // Parse all moof fragments
+          for (const tb of top) {
+            if (tb.type !== "moof") continue;
+            const moofPos = tb.pos;
+            for (const kb of mp4ReadBoxes(u8, tb.pos + tb.hlen, tb.pos + tb.size)) {
+              if (kb.type !== "traf") continue;
+              const trafKids = mp4ReadBoxes(u8, kb.pos + kb.hlen, kb.pos + kb.size);
+              const tfhdB = trafKids.find((b) => b.type === "tfhd");
+              if (!tfhdB) continue;
+              let off = tfhdB.pos + tfhdB.hlen;
+              const tfhdFlags = (u8[off + 1] << 16) | (u8[off + 2] << 8) | u8[off + 3];
+              off += 4;
+              const tid = dv.getUint32(off, false);
+              off += 4;
+              const tr = tracks.get(tid);
+              if (!tr) continue;
+              let baseOff = moofPos;
+              if (tfhdFlags & 0x000001) {
+                const hi = dv.getUint32(off, false);
+                const lo = dv.getUint32(off + 4, false);
+                baseOff = hi * 4294967296 + lo;
+                off += 8;
+              }
+              if (tfhdFlags & 0x000002) off += 4;
+              const def = trex.get(tid) || { ddur: 0, dsz: 0, dflg: 0 };
+              let ddur = def.ddur;
+              let dsz = def.dsz;
+              let dflg = def.dflg;
+              if (tfhdFlags & 0x000008) { ddur = dv.getUint32(off, false); off += 4; }
+              if (tfhdFlags & 0x000010) { dsz = dv.getUint32(off, false); off += 4; }
+              if (tfhdFlags & 0x000020) { dflg = dv.getUint32(off, false); off += 4; }
+
+              let tfdt = null;
+              const tfdtB = trafKids.find((b) => b.type === "tfdt");
+              if (tfdtB) {
+                const to = tfdtB.pos + tfdtB.hlen;
+                const ver = u8[to];
+                if (ver === 1) {
+                  tfdt = dv.getUint32(to + 4, false) * 4294967296 + dv.getUint32(to + 8, false);
+                } else {
+                  tfdt = dv.getUint32(to + 4, false);
+                }
+              }
+
+              const fragSamples = [];
+              let curOff = baseOff;
+              for (const trb of trafKids) {
+                if (trb.type !== "trun") continue;
+                let to = trb.pos + trb.hlen;
+                const tver = u8[to];
+                const tflg = (u8[to + 1] << 16) | (u8[to + 2] << 8) | u8[to + 3];
+                to += 4;
+                const scnt = dv.getUint32(to, false);
+                to += 4;
+                let samplePos = curOff;
+                if (tflg & 0x000001) {
+                  samplePos = baseOff + dv.getInt32(to, false);
+                  to += 4;
+                }
+                let firstFlags = null;
+                if (tflg & 0x000004) {
+                  firstFlags = dv.getUint32(to, false);
+                  to += 4;
+                }
+                for (let s = 0; s < scnt; s++) {
+                  let sdur = ddur;
+                  let ssz = dsz;
+                  let sflg = (s === 0 && firstFlags !== null) ? firstFlags : dflg;
+                  let scto = 0;
+                  if (tflg & 0x000100) { sdur = dv.getUint32(to, false); to += 4; }
+                  if (tflg & 0x000200) { ssz = dv.getUint32(to, false); to += 4; }
+                  if (tflg & 0x000400) { sflg = dv.getUint32(to, false); to += 4; }
+                  if (tflg & 0x000800) { scto = tver === 0 ? dv.getUint32(to, false) : dv.getInt32(to, false); to += 4; }
+                  if (samplePos < 0 || samplePos + ssz > u8.length) return { blob, remuxed: false };
+                  const isSync = (sflg & 0x00010000) === 0;
+                  fragSamples.push({ pos: samplePos, size: ssz, dur: sdur, isSync, cto: scto });
+                  samplePos += ssz;
+                }
+                curOff = samplePos;
+              }
+              if (fragSamples.length > 0) tr.frags.push({ tfdt, samples: fragSamples });
+            }
+          }
+
+          // Clamp per-fragment duration drift using tfdt deltas, flatten samples
+          for (const tid of trackOrder) {
+            const tr = tracks.get(tid);
+            for (let i = 0; i < tr.frags.length; i++) {
+              const fg = tr.frags[i];
+              const next = tr.frags[i + 1];
+              if (fg.tfdt !== null && next && next.tfdt !== null && next.tfdt > fg.tfdt) {
+                const targetDur = next.tfdt - fg.tfdt;
+                let sumPrev = 0;
+                for (let k = 0; k < fg.samples.length - 1; k++) sumPrev += fg.samples[k].dur;
+                const lastSample = fg.samples[fg.samples.length - 1];
+                if (targetDur > sumPrev) {
+                  lastSample.dur = targetDur - sumPrev;
+                }
+              }
+              for (const s of fg.samples) tr.samples.push(s);
+            }
+            if (tr.samples.length === 0) continue;
+          }
+
+          const validOrder = trackOrder.filter((tid) => tracks.get(tid).samples.length > 0);
+          if (validOrder.length === 0) return { blob, remuxed: false };
+
+          const mdatParts = [];
+          let mdatDataLen = 0;
+          for (const tid of validOrder) {
+            const tr = tracks.get(tid);
+            tr.chunkRelOff = mdatDataLen;
+            for (const s of tr.samples) {
+              mdatParts.push(u8.subarray(s.pos, s.pos + s.size));
+              mdatDataLen += s.size;
+            }
+          }
+
+          const ftypBody = new Uint8Array(24);
+          ftypBody.set([105, 115, 111, 109], 0); // isom
+          new DataView(ftypBody.buffer).setUint32(4, 512, false);
+          ftypBody.set([105, 115, 111, 109, 105, 115, 111, 50, 97, 118, 99, 49, 109, 112, 52, 49], 8); // isomiso2avc1mp41
+          const ftypBox = mp4MakeBox("ftyp", [ftypBody]);
+          const useCo64 = (mdatDataLen + 65536) > 0xffffffff;
+
+          const buildMoov = (mdatDataStart) => {
+            let maxMvhdDur = 0;
+            const trakBoxes = [];
+            for (const tid of validOrder) {
+              const tr = tracks.get(tid);
+              const samples = tr.samples;
+              let totalDurMdhd = 0;
+              for (const s of samples) totalDurMdhd += s.dur;
+              const durMvhd = Math.round((totalDurMdhd * mvhdTs) / tr.mdhdTs);
+              if (durMvhd > maxMvhdDur) maxMvhdDur = durMvhd;
+
+              const mdhd = new Uint8Array(tr.mdhd);
+              const mdv = new DataView(mdhd.buffer);
+              if (tr.mdhdVer === 1) mp4WriteU64(mdv, 32, totalDurMdhd);
+              else mdv.setUint32(24, Math.min(0xffffffff, totalDurMdhd), false);
+
+              const tkhd = new Uint8Array(tr.tkhd);
+              const tdv = new DataView(tkhd.buffer);
+              if (tr.tkhdVer === 1) mp4WriteU64(tdv, 28, durMvhd);
+              else tdv.setUint32(20, Math.min(0xffffffff, durMvhd), false);
+
+              // stts (RLE)
+              const sttsEntries = [];
+              for (const s of samples) {
+                const last = sttsEntries[sttsEntries.length - 1];
+                if (last && last[1] === s.dur) last[0]++;
+                else sttsEntries.push([1, s.dur]);
+              }
+              const sttsBuf = new Uint8Array(8 + sttsEntries.length * 8);
+              const sdv = new DataView(sttsBuf.buffer);
+              sdv.setUint32(4, sttsEntries.length, false);
+              for (let i = 0; i < sttsEntries.length; i++) {
+                sdv.setUint32(8 + i * 8, sttsEntries[i][0], false);
+                sdv.setUint32(12 + i * 8, sttsEntries[i][1], false);
+              }
+              const sttsBox = mp4MakeBox("stts", [sttsBuf]);
+
+              // ctts (if non-zero CTO present)
+              const stblParts = [tr.stsd, sttsBox];
+              if (samples.some((s) => s.cto !== 0)) {
+                const cttsEntries = [];
+                for (const s of samples) {
+                  const last = cttsEntries[cttsEntries.length - 1];
+                  if (last && last[1] === s.cto) last[0]++;
+                  else cttsEntries.push([1, s.cto]);
+                }
+                const cttsBuf = new Uint8Array(8 + cttsEntries.length * 8);
+                const cdv = new DataView(cttsBuf.buffer);
+                cdv.setUint32(0, 1 << 24, false); // version 1 signed offset
+                cdv.setUint32(4, cttsEntries.length, false);
+                for (let i = 0; i < cttsEntries.length; i++) {
+                  cdv.setUint32(8 + i * 8, cttsEntries[i][0], false);
+                  cdv.setInt32(12 + i * 8, cttsEntries[i][1], false);
+                }
+                stblParts.push(mp4MakeBox("ctts", [cttsBuf]));
+              }
+
+              // stss (keyframes for video)
+              if (tr.htype === "vide") {
+                const syncs = [];
+                for (let i = 0; i < samples.length; i++) {
+                  if (samples[i].isSync) syncs.push(i + 1);
+                }
+                if (syncs.length > 0 && syncs.length < samples.length) {
+                  const stssBuf = new Uint8Array(8 + syncs.length * 4);
+                  const kdv = new DataView(stssBuf.buffer);
+                  kdv.setUint32(4, syncs.length, false);
+                  for (let i = 0; i < syncs.length; i++) kdv.setUint32(8 + i * 4, syncs[i], false);
+                  stblParts.push(mp4MakeBox("stss", [stssBuf]));
+                }
+              }
+
+              // stsc: 1 contiguous chunk containing all samples
+              const stscBuf = new Uint8Array(20);
+              const scdv = new DataView(stscBuf.buffer);
+              scdv.setUint32(4, 1, false);
+              scdv.setUint32(8, 1, false);
+              scdv.setUint32(12, samples.length, false);
+              scdv.setUint32(16, 1, false);
+              stblParts.push(mp4MakeBox("stsc", [stscBuf]));
+
+              // stsz
+              const stszBuf = new Uint8Array(12 + samples.length * 4);
+              const szdv = new DataView(stszBuf.buffer);
+              szdv.setUint32(8, samples.length, false);
+              for (let i = 0; i < samples.length; i++) szdv.setUint32(12 + i * 4, samples[i].size, false);
+              stblParts.push(mp4MakeBox("stsz", [stszBuf]));
+
+              // stco / co64
+              const chunkAbs = mdatDataStart + tr.chunkRelOff;
+              if (useCo64) {
+                const coBuf = new Uint8Array(16);
+                const odv = new DataView(coBuf.buffer);
+                odv.setUint32(4, 1, false);
+                mp4WriteU64(odv, 8, chunkAbs);
+                stblParts.push(mp4MakeBox("co64", [coBuf]));
+              } else {
+                const coBuf = new Uint8Array(12);
+                const odv = new DataView(coBuf.buffer);
+                odv.setUint32(4, 1, false);
+                odv.setUint32(8, chunkAbs, false);
+                stblParts.push(mp4MakeBox("stco", [coBuf]));
+              }
+
+              const stblBox = mp4MakeBox("stbl", stblParts);
+              const minfBox = mp4MakeBox("minf", [...tr.minfOther, stblBox]);
+              const mdiaBox = mp4MakeBox("mdia", [mdhd, tr.hdlr, minfBox]);
+              trakBoxes.push(mp4MakeBox("trak", [tkhd, mdiaBox]));
+            }
+
+            const mvhd = new Uint8Array(mvhdOrig);
+            const mdv = new DataView(mvhd.buffer);
+            if (mvhdVer === 1) mp4WriteU64(mdv, 32, maxMvhdDur);
+            else mdv.setUint32(24, Math.min(0xffffffff, maxMvhdDur), false);
+            return mp4MakeBox("moov", [mvhd, ...trakBoxes]);
+          };
+
+          const dummyMoov = buildMoov(0);
+          const mdatHdrLen = (mdatDataLen + 8) > 0xffffffff ? 16 : 8;
+          const mdatDataStart = ftypBox.byteLength + dummyMoov.byteLength + mdatHdrLen;
+          const finalMoov = buildMoov(mdatDataStart);
+          const mdatHdr = new Uint8Array(mdatHdrLen);
+          const hdv = new DataView(mdatHdr.buffer);
+          if (mdatHdrLen === 8) {
+            hdv.setUint32(0, mdatDataLen + 8, false);
+          } else {
+            hdv.setUint32(0, 1, false);
+            mp4WriteU64(hdv, 8, mdatDataLen + 16);
+          }
+          mdatHdr[4] = 109; mdatHdr[5] = 100; mdatHdr[6] = 97; mdatHdr[7] = 116; // mdat
+
+          return {
+            blob: new Blob([ftypBox, finalMoov, mdatHdr, ...mdatParts], { type: "video/mp4" }),
+            remuxed: true,
+          };
+        } catch (_) {
+          return { blob, remuxed: false };
         }
       }
 
@@ -5046,6 +5463,14 @@
         }
 
         if (isRecording()) {
+          // CFR frame pacing when using manual captureStream(0) + requestFrame()
+          if (recVideoTrack && recFrameInterval > 0) {
+            recFrameAcc += dt;
+            if (recFrameAcc >= recFrameInterval) {
+              recFrameAcc %= recFrameInterval;
+              try { recVideoTrack.requestFrame(); } catch (_) {}
+            }
+          }
           const recSec = (performance.now() - recStartMs) / 1000;
           const m = Math.floor(recSec / 60);
           const s = recSec - m * 60;
@@ -5059,22 +5484,35 @@
       let mediaRecorder = null;
       let recordedChunks = [];
       let recStartMs = 0;
+      let recVideoTrack = null;
+      let recFrameInterval = 0;
+      let recFrameAcc = 0;
+      let recEffectiveFps = 60;
       let chosenMime = "";
       let chosenExt = "webm";
       let lastBlob = null;
       let lastBlobUrl = null;
       let lastFilename = "";
 
-      function detectBestMime() {
+      function detectBestMime(prefFormat = config.exportFormat) {
         if (!window.MediaRecorder) return { mime: "", ext: "webm" };
-        const candidates = [
+        const mp4Candidates = [
+          // Prefer High / Main Profile Level 4.2 over Baseline 3.0 (much smaller & crisper!)
+          { mime: "video/mp4;codecs=avc1.64002a,mp4a.40.2", ext: "mp4" },
+          { mime: "video/mp4;codecs=avc1.4d002a,mp4a.40.2", ext: "mp4" },
+          { mime: "video/mp4;codecs=avc1.42e02a,mp4a.40.2", ext: "mp4" },
           { mime: "video/mp4;codecs=avc1.42E01E,mp4a.40.2", ext: "mp4" },
           { mime: "video/mp4;codecs=avc1,mp4a.40.2", ext: "mp4" },
           { mime: "video/mp4", ext: "mp4" },
+        ];
+        const webmCandidates = [
           { mime: "video/webm;codecs=vp9,opus", ext: "webm" },
           { mime: "video/webm;codecs=vp8,opus", ext: "webm" },
           { mime: "video/webm", ext: "webm" },
         ];
+        const candidates = prefFormat === "webm"
+          ? [...webmCandidates, ...mp4Candidates]
+          : [...mp4Candidates, ...webmCandidates];
         for (const c of candidates) {
           try {
             if (MediaRecorder.isTypeSupported(c.mime)) return c;
@@ -5083,22 +5521,28 @@
         return { mime: "", ext: "webm" };
       }
 
-      const detected = detectBestMime();
-      chosenMime = detected.mime;
-      chosenExt = detected.ext;
-      metricFormat.textContent = window.MediaRecorder
-        ? `将导出：.${chosenExt.toUpperCase()}`
-        : "浏览器不支持录屏 API";
+      function updateExportFormatUI() {
+        const det = detectBestMime(config.exportFormat);
+        chosenMime = det.mime;
+        chosenExt = det.ext;
+        const fpsHint = config.mobileCompatRec ? Math.min(60, config.exportFps) : config.exportFps;
+        metricFormat.textContent = window.MediaRecorder
+          ? `导出：.${chosenExt.toUpperCase()} (${fpsHint}fps)`
+          : "浏览器不支持录屏 API";
+      }
+
+      updateExportFormatUI();
 
       function isRecording() {
         return !!(mediaRecorder && mediaRecorder.state === "recording");
       }
 
-      function computeVideoBitrate() {
-        const areaRatio = (canvas.width * canvas.height) / (1080 * 1080);
-        const fpsRatio = Math.pow(Math.max(30, config.exportFps) / 60, 0.7);
-        const bps = Math.round(6_000_000 * areaRatio * fpsRatio);
-        return Math.max(4_000_000, Math.min(36_000_000, bps));
+      function computeVideoBitrate(recFps = config.exportFps) {
+        const baseMap = { compact: 3_000_000, balanced: 5_000_000, high: 8_000_000, ultra: 14_000_000 };
+        const base = baseMap[config.exportQuality] || 5_000_000;
+        const areaScale = Math.max(0.6, Math.min(1.6, Math.sqrt((canvas.width * canvas.height) / (1080 * 1080))));
+        const fpsScale = Math.pow(Math.max(30, recFps) / 60, 0.45);
+        return Math.max(1_800_000, Math.min(22_000_000, Math.round(base * areaScale * fpsScale)));
       }
 
       async function startRecording() {
@@ -5112,7 +5556,31 @@
           resetSim(false, { skipAudio: true });
           render(1);
 
-          const videoStream = canvas.captureStream(config.exportFps);
+          updateExportFormatUI();
+          recEffectiveFps = config.mobileCompatRec ? Math.min(60, config.exportFps) : config.exportFps;
+
+          // Use manual requestFrame() CFR pacing when mobileCompatRec or <=60fps to prevent 106fps VFR bloat
+          let videoStream;
+          let useManualPacing = false;
+          if (config.mobileCompatRec || recEffectiveFps <= 60) {
+            try {
+              videoStream = canvas.captureStream(0);
+              const vt = videoStream.getVideoTracks()[0];
+              if (vt && typeof vt.requestFrame === "function") {
+                recVideoTrack = vt;
+                recFrameInterval = 1 / recEffectiveFps;
+                recFrameAcc = 0;
+                useManualPacing = true;
+              }
+            } catch (_) {}
+          }
+          if (!useManualPacing) {
+            recVideoTrack = null;
+            recFrameInterval = 0;
+            recFrameAcc = 0;
+            videoStream = canvas.captureStream(recEffectiveFps);
+          }
+
           const tracks = [...videoStream.getVideoTracks()];
           if (mediaAudioDest && mediaAudioDest.stream) {
             tracks.push(...mediaAudioDest.stream.getAudioTracks());
@@ -5120,14 +5588,24 @@
           const combined = new MediaStream(tracks);
 
           recordedChunks = [];
-          const options = { videoBitsPerSecond: computeVideoBitrate() };
-          if (chosenMime) options.mimeType = chosenMime;
-
-          try {
-            mediaRecorder = new MediaRecorder(combined, options);
-          } catch (_) {
-            mediaRecorder = new MediaRecorder(combined);
+          const targetBps = computeVideoBitrate(recEffectiveFps);
+          const optAttempts = [];
+          if (chosenMime) {
+            optAttempts.push({ mimeType: chosenMime, videoBitsPerSecond: targetBps, audioBitsPerSecond: 128_000, videoBitrateMode: "constant" });
+            optAttempts.push({ mimeType: chosenMime, videoBitsPerSecond: targetBps, audioBitsPerSecond: 128_000 });
+            optAttempts.push({ mimeType: chosenMime, videoBitsPerSecond: targetBps });
+            optAttempts.push({ mimeType: chosenMime });
+          } else {
+            optAttempts.push({ videoBitsPerSecond: targetBps, audioBitsPerSecond: 128_000 });
           }
+          mediaRecorder = null;
+          for (const opts of optAttempts) {
+            try {
+              mediaRecorder = new MediaRecorder(combined, opts);
+              break;
+            } catch (_) {}
+          }
+          if (!mediaRecorder) mediaRecorder = new MediaRecorder(combined);
 
           mediaRecorder.ondataavailable = (ev) => {
             if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data);
@@ -5138,9 +5616,16 @@
             const ext = finalMime.includes("mp4") ? "mp4" : "webm";
             const durMs = Math.max(0, performance.now() - recStartMs);
             const rawBlob = new Blob(recordedChunks, { type: finalMime });
-            const patched = (config.fixWebmDuration && ext === "webm" && durMs > 0)
-              ? await fixWebmDuration(rawBlob, durMs)
-              : rawBlob;
+            let patched = rawBlob;
+            let statusNote = "";
+            if (ext === "mp4") {
+              const res = await remuxFmp4ToStandardMp4(rawBlob);
+              patched = res.blob;
+              if (res.remuxed) statusNote = " · 已转为标准MP4";
+            } else if (config.fixWebmDuration && ext === "webm" && durMs > 0) {
+              patched = await fixWebmDuration(rawBlob, durMs);
+              if (patched !== rawBlob) statusNote = " · 已修补时长头";
+            }
             lastBlob = patched;
             if (lastBlobUrl) URL.revokeObjectURL(lastBlobUrl);
             lastBlobUrl = URL.createObjectURL(lastBlob);
@@ -5150,16 +5635,20 @@
               .replace(/[:T-]/g, "")
               .slice(2, 14);
             lastFilename = `ring-escape-${stamp}.${ext}`;
-            const dur = (durMs / 1000).toFixed(1);
+            const durSec = Math.max(0.1, durMs / 1000);
+            const dur = durSec.toFixed(1);
             const mb = (lastBlob.size / (1024 * 1024)).toFixed(2);
-            const patchedNote = (patched !== rawBlob) ? " · 已修补时长头" : "";
+            const avgMbps = ((lastBlob.size * 8) / (durSec * 1_000_000)).toFixed(1);
+            const bloatWarn = (ext === "mp4" && Number(avgMbps) > 20)
+              ? `<br><span style="color:#b91c1c;">⚠ 当前浏览器 H.264 编码器忽略了码率限制（${avgMbps} Mbps），建议在「录制/配置」把导出格式改为 <strong>WebM</strong> 获得小体积。</span>`
+              : "";
 
             el("exportPreview").src = lastBlobUrl;
             el("exportMeta").innerHTML =
               `<strong>文件名：</strong>${lastFilename}<br>` +
-              `<strong>规格：</strong>${canvas.width}×${canvas.height} · ${config.exportFps}fps${patchedNote}<br>` +
+              `<strong>规格：</strong>${canvas.width}×${canvas.height} · ${recEffectiveFps}fps${statusNote}<br>` +
               `<strong>格式：</strong>${finalMime}<br>` +
-              `<strong>体积 / 时长：</strong>${mb} MB · 约 ${dur} 秒`;
+              `<strong>体积 / 时长 / 码率：</strong>${mb} MB · 约 ${dur} 秒 · ${avgMbps} Mbps${bloatWarn}`;
 
             const shareBtn = el("btnShareVideo");
             let canShare = false;
@@ -5169,6 +5658,10 @@
             } catch (_) {}
             shareBtn.style.display = canShare ? "inline-flex" : "none";
 
+            recVideoTrack = null;
+            recFrameInterval = 0;
+            recFrameAcc = 0;
+
             el("exportModal").classList.add("open");
             recOverlay.classList.remove("show");
             setRecordingLocks(false);
@@ -5176,8 +5669,11 @@
             triggerDownload();
           };
 
-          // Start muxer first, wait 65ms so 0ms of intro voice is clipped (A1)
-          mediaRecorder.start(200);
+          // Start muxer first, emit initial frame 0, wait 65ms so 0ms of intro voice is clipped (A1)
+          mediaRecorder.start();
+          if (recVideoTrack) {
+            try { recVideoTrack.requestFrame(); } catch (_) {}
+          }
           recStartMs = performance.now();
           recTailRemaining = 0;
           recOverlay.classList.add("show");
@@ -5187,10 +5683,13 @@
           await new Promise((r) => setTimeout(r, 65));
           if (isRecording()) {
             beginRunFromZero({ isRecStart: true });
-            showToast("已启动录制，达标自动收尾或点击“停止并导出”");
+            showToast(`已启动录制（.${chosenExt.toUpperCase()} · ${recEffectiveFps}fps），达标自动收尾`);
           }
         } catch (err) {
           mediaRecorder = null;
+          recVideoTrack = null;
+          recFrameInterval = 0;
+          recFrameAcc = 0;
           recTailRemaining = 0;
           recOverlay.classList.remove("show");
           setRecordingLocks(false);
@@ -5337,6 +5836,9 @@
         config.recAutoStopMode = ["on_pause", "on_any_limit", "after_one_reset", "manual"].includes(config.recAutoStopMode) ? config.recAutoStopMode : "on_pause";
         config.recTailSec = Math.max(0, Math.min(2, Number.isFinite(Number(config.recTailSec)) ? Number(config.recTailSec) : 0.6));
         config.fixWebmDuration = typeof parsed.fixWebmDuration === "boolean" ? parsed.fixWebmDuration : true;
+        config.exportFormat = config.exportFormat === "webm" ? "webm" : "mp4";
+        config.exportQuality = ["compact", "balanced", "high", "ultra"].includes(config.exportQuality) ? config.exportQuality : "balanced";
+        config.mobileCompatRec = typeof parsed.mobileCompatRec === "boolean" ? parsed.mobileCompatRec : true;
         config.autoSave = typeof parsed.autoSave === "boolean" ? parsed.autoSave : true;
         if (!RHYTHM_PRESETS[config.rhythmPreset]) config.rhythmPreset = "custom";
         if (!GAMEPLAY_PRESETS[config.gameplayPreset]) config.gameplayPreset = "custom";
@@ -5489,6 +5991,7 @@
           const allowed = [30, 60, 90, 120, 144, 165, 240];
           const val = Number(e.target.value);
           config.exportFps = allowed.includes(val) ? val : 60;
+          updateExportFormatUI();
         });
 
         el("rhythmPreset").addEventListener("change", (e) => {
@@ -5868,7 +6371,7 @@
           showToast("正在打包完整主题包…");
           const pack = {
             __ringEscapePack: true,
-            version: "3.2",
+            version: "3.3",
             exportedAt: new Date().toISOString(),
             config: { ...config },
             assets: {
@@ -6512,6 +7015,17 @@
           config.recTailSec = Number(e.target.value);
           el("valRecTailSec").textContent = `${config.recTailSec.toFixed(1)} s`;
         });
+        el("exportFormat").addEventListener("change", (e) => {
+          config.exportFormat = e.target.value === "webm" ? "webm" : "mp4";
+          updateExportFormatUI();
+        });
+        el("exportQuality").addEventListener("change", (e) => {
+          config.exportQuality = ["compact", "balanced", "high", "ultra"].includes(e.target.value) ? e.target.value : "balanced";
+        });
+        el("chkMobileCompatRec").addEventListener("change", (e) => {
+          config.mobileCompatRec = e.target.checked;
+          updateExportFormatUI();
+        });
         el("chkFixWebmDuration").addEventListener("change", (e) => (config.fixWebmDuration = e.target.checked));
 
         // Persistence & factory reset (A3 — 2-click confirm avoids blocked window.confirm)
@@ -6775,8 +7289,12 @@
         el("recAutoStopMode").value = config.recAutoStopMode;
         el("rngRecTailSec").value = config.recTailSec;
         el("valRecTailSec").textContent = `${Number(config.recTailSec).toFixed(1)} s`;
+        el("exportFormat").value = config.exportFormat;
+        el("exportQuality").value = config.exportQuality;
+        el("chkMobileCompatRec").checked = !!config.mobileCompatRec;
         el("chkFixWebmDuration").checked = !!config.fixWebmDuration;
         el("chkAutoSave").checked = !!config.autoSave;
+        updateExportFormatUI();
 
         el("seedInput").value = config.seed;
         el("rngGravity").value = config.gravity;
