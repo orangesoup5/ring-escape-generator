@@ -1,0 +1,2752 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>旋转缺口圆环逃离生成器（零依赖离线版）</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ffffff'/%3E%3Cpath d='M48 16 A22 22 0 1 1 32 10' fill='none' stroke='%23111827' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%23ff8fb1' stroke='%23e60012' stroke-width='2'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-alt: #f8f9fb;
+      --border: #e5e7eb;
+      --text: #111827;
+      --text-muted: #6b7280;
+      --accent: #e60012;
+      --accent-soft: #fff1f2;
+      --pink: #ff8fb1;
+      --primary: #111827;
+      --primary-hover: #27272a;
+      --radius: 14px;
+      --shadow: 0 8px 28px rgba(17, 24, 39, 0.06);
+      --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+        "Microsoft YaHei", "Noto Sans CJK SC", "WenQuanYi Micro Hei", "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.45;
+    }
+
+    .app {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 396px;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .app {
+        grid-template-columns: 1fr;
+        padding: 12px;
+        gap: 14px;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .stage-panel {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      top: 16px;
+    }
+
+    @media (max-width: 960px) {
+      .stage-panel {
+        position: static;
+        padding: 12px;
+      }
+    }
+
+    .stage-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+    }
+
+    .status-pill.paused .status-dot {
+      background: #f59e0b;
+    }
+
+    .status-pill.recording {
+      background: var(--accent-soft);
+      border-color: #fecdd3;
+      color: var(--accent);
+    }
+
+    .status-pill.recording .status-dot {
+      background: var(--accent);
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.82); }
+    }
+
+    .canvas-wrap {
+      width: 100%;
+      max-width: 600px;
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+      position: relative;
+      touch-action: manipulation;
+      transition: max-width 0.18s ease, width 0.18s ease;
+    }
+
+    .canvas-wrap.ratio-9-16 {
+      aspect-ratio: 9 / 16;
+      width: min(100%, 380px, calc(74vh * 9 / 16));
+      max-width: 380px;
+    }
+
+    canvas#simCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #ffffff;
+    }
+
+    .rec-overlay {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: rgba(17, 24, 39, 0.84);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+    }
+
+    .rec-overlay.show {
+      display: inline-flex;
+    }
+
+    .rec-overlay .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ff3b30;
+      animation: pulse 1s infinite;
+    }
+
+    .toolbar {
+      width: 100%;
+      max-width: 600px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button, .file-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 13px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+      text-decoration: none;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:hover, .file-btn:hover {
+      background: var(--surface-alt);
+      border-color: #d1d5db;
+    }
+
+    button:active, .file-btn:active {
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    button.btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    button.btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    button.btn-danger {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    button.btn-danger:hover {
+      background: #c8000f;
+    }
+
+    button.btn-soft {
+      background: var(--accent-soft);
+      border-color: #fecdd3;
+      color: #be123c;
+    }
+
+    button.btn-sm, .file-btn.btn-sm {
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 8px;
+    }
+
+    .file-btn input[type="file"] {
+      display: none;
+    }
+
+    .metrics {
+      width: 100%;
+      max-width: 600px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+      padding: 6px 10px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hint-bar {
+      width: 100%;
+      max-width: 600px;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .controls-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    details.section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 2px 10px rgba(17, 24, 39, 0.03);
+      overflow: hidden;
+    }
+
+    details.section > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 13px 15px;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface);
+      user-select: none;
+      border-bottom: 1px solid transparent;
+    }
+
+    details.section[open] > summary {
+      border-bottom-color: var(--border);
+      background: var(--surface-alt);
+    }
+
+    details.section > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.section > summary::after {
+      content: "▾";
+      font-size: 12px;
+      color: var(--text-muted);
+      transition: transform 0.15s ease;
+    }
+
+    details.section:not([open]) > summary::after {
+      transform: rotate(-90deg);
+    }
+
+    .section-body {
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .color-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .color-grid .color-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .color-grid .color-item label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #374151;
+    }
+
+    .color-grid .color-item input[type="color"] {
+      width: 100%;
+      height: 30px;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #374151;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .field label .val {
+      color: var(--text-muted);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text);
+      background: #ffffff;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    select:focus {
+      border-color: #111827;
+      box-shadow: 0 0 0 2px rgba(17, 24, 39, 0.08);
+    }
+
+    select:disabled,
+    input:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      margin: 0;
+      accent-color: #111827;
+      cursor: pointer;
+    }
+
+    input[type="color"] {
+      width: 44px;
+      height: 30px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 2px;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: #374151;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .check-row input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: #111827;
+      margin: 0;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .asset-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 124px;
+      overflow-y: auto;
+      padding: 2px 0;
+    }
+
+    .thumb-chip {
+      position: relative;
+      width: 46px;
+      height: 46px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #f9fafb;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .thumb-chip img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .thumb-chip .rm {
+      position: absolute;
+      top: 1px;
+      right: 1px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: none;
+      padding: 0;
+      background: rgba(17, 24, 39, 0.72);
+      color: #fff;
+      font-size: 11px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .audio-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 3px 7px;
+      max-width: 100%;
+    }
+
+    .audio-chip span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 180px;
+    }
+
+    .audio-chip button {
+      border: none;
+      background: transparent;
+      padding: 0 2px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .seed-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .seed-row input {
+      flex: 1;
+    }
+
+    .sub-note {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      background: var(--surface-alt);
+      border: 1px dashed #d1d5db;
+      border-radius: 8px;
+      padding: 8px 10px;
+      line-height: 1.5;
+    }
+
+    .json-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Export Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.56);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: #fff;
+      border-radius: 16px;
+      max-width: 540px;
+      width: 100%;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .modal video {
+      width: 100%;
+      max-height: 400px;
+      background: #111;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .modal-meta {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      line-height: 1.55;
+      word-break: break-all;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .modal-actions .spacer {
+      flex: 1;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%) translateY(16px);
+      background: rgba(17, 24, 39, 0.92);
+      color: #fff;
+      font-size: 13px;
+      padding: 9px 15px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 1200;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Stage Panel -->
+    <section class="card stage-panel">
+      <div class="stage-header">
+        <div class="brand">
+          <h1>旋转缺口圆环逃离生成器</h1>
+          <p>零外部依赖离线版 · 支持 1:1 / 9:16 高清画布 · 贴图与语音可随时替换</p>
+        </div>
+        <div id="statusPill" class="status-pill">
+          <span class="status-dot"></span>
+          <span id="statusText">运行中</span>
+        </div>
+      </div>
+
+      <div class="canvas-wrap" id="canvasWrap" title="点击任意处解锁声音">
+        <canvas id="simCanvas" width="1080" height="1080"></canvas>
+        <div id="recOverlay" class="rec-overlay">
+          <span class="dot"></span>
+          <span id="recTimer">REC 00:00.0</span>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="btn-group">
+          <button id="btnPlayPause" class="btn-primary">⏸ 暂停</button>
+          <button id="btnReset">↻ 重置</button>
+          <button id="btnUnlockAudio" class="btn-soft">🔊 开启声音</button>
+        </div>
+        <div class="btn-group">
+          <button id="btnRecord" class="btn-danger">● 从头开始录制</button>
+          <button id="btnStopRecord" class="btn-primary" disabled>■ 停止并导出</button>
+        </div>
+      </div>
+
+      <div class="metrics">
+        <span id="metricCount">场上总数：1（已逃离：0）</span>
+        <span id="metricTime">时间：0.0s</span>
+        <span id="metricFps">FPS：--</span>
+        <span id="metricRes">1080×1080</span>
+        <span id="metricFormat">导出格式检测中…</span>
+      </div>
+
+      <div class="hint-bar">
+        提示：首次打开受浏览器限制会默认静音，点击“开启声音”或画布即可启用合成/自定义音效。快捷键：<code>Space</code> 暂停/继续，<code>R</code> 重置。手机端建议直接用系统浏览器打开本文件录制，避免内置预览拦截下载。
+      </div>
+    </section>
+
+    <!-- Controls Panel -->
+    <aside class="controls-panel">
+      <!-- Format & Presets -->
+      <details class="section" open>
+        <summary>画幅规格与快捷预设</summary>
+        <div class="section-body">
+          <div class="field">
+            <label for="aspectRatio">画幅比例 <span class="val" id="valResLabel">1080×1080</span></label>
+            <select id="aspectRatio">
+              <option value="1:1" selected>1:1 正方形（1080×1080 / 720×720）</option>
+              <option value="9:16">9:16 竖屏短视频（1080×1920 / 720×1280）</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="exportRes">导出清晰度</label>
+              <select id="exportRes">
+                <option value="1080" selected>1080p 高清</option>
+                <option value="720">720p 流畅</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="exportFps">录制帧率</label>
+              <select id="exportFps">
+                <option value="60" selected>60 fps</option>
+                <option value="30">30 fps</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="rhythmPreset">成片节奏预设</label>
+            <select id="rhythmPreset">
+              <option value="default_infinite" selected>自由增殖 · 经典开局（0.85s 首逃 · 鬼畜大合唱）</option>
+              <option value="classic_loop">原片复刻循环（满 49 个自动重置 · 12.5s 经典节奏）</option>
+              <option value="short_video_stop">短视频自动收尾（12.5s 自动暂停并结束录制）</option>
+              <option value="fast_frenzy">高能速爆狂欢（10s 破 50 · 快转速大缺口）</option>
+              <option value="chill_watch">清爽慢节奏（慢热长尾 · 仅逃离发声）</option>
+              <option value="custom">自定义参数</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="seedPreset">精选起手 Seed 预设</label>
+            <select id="seedPreset">
+              <option value="30" selected>Seed 30 · 经典原片节奏（0.85s 首逃 · 12.5s 约 51 球）</option>
+              <option value="18">Seed 18 · 丝滑阶梯递增（0.90s 首逃 · 12.4s 破 49 球）</option>
+              <option value="71">Seed 71 · 高能速爆（0.92s 首逃 · 10.1s 破 49 球）</option>
+              <option value="11">Seed 11 · 蓄力末段井喷（0.90s 首逃 · 12.0s 破 49 球）</option>
+              <option value="157">Seed 157 · 慢热长尾观赏（0.93s 首逃 · 15s 约 81 球）</option>
+              <option value="42">Seed 42 · 旧版初始默认（3.9s 慢热开局）</option>
+              <option value="custom">自定义种子</option>
+            </select>
+          </div>
+        </div>
+      </details>
+
+      <!-- Text & Colors -->
+      <details class="section" open>
+        <summary>文案与配色</summary>
+        <div class="section-body">
+          <div class="field">
+            <label for="txtLine1">第一行文字（留空可隐藏）</label>
+            <input type="text" id="txtLine1" value="每当小球逃离，" />
+          </div>
+          <div class="field">
+            <label for="txtLine2">第二行文字（留空可隐藏）</label>
+            <input type="text" id="txtLine2" value="就会增加两个小球" />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="txtHighlight">第二行高亮词</label>
+              <input type="text" id="txtHighlight" value="两个" />
+            </div>
+            <div class="field">
+              <label for="colorHighlight">高亮颜色</label>
+              <input type="color" id="colorHighlight" value="#e60012" style="width:100%;" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="txtCountTpl">第三行计数模板（用 {count} 代表总数，留空可隐藏）</label>
+            <input type="text" id="txtCountTpl" value="小球总数：{count}" />
+          </div>
+          <div class="color-grid">
+            <div class="color-item">
+              <label for="colorBg">画布背景</label>
+              <input type="color" id="colorBg" value="#ffffff" />
+            </div>
+            <div class="color-item">
+              <label for="colorText">主文字色</label>
+              <input type="color" id="colorText" value="#111111" />
+            </div>
+            <div class="color-item">
+              <label for="colorRing">圆环颜色</label>
+              <input type="color" id="colorRing" value="#111111" />
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Assets -->
+      <details class="section" open>
+        <summary>素材管理（贴图 & 语音）</summary>
+        <div class="section-body">
+          <div class="field">
+            <label>角色贴图 <span class="val" id="spriteCountLabel">默认粉白圆球</span></label>
+            <div class="btn-group">
+              <label class="file-btn btn-sm">
+                ＋ 上传贴图（可多选）
+                <input type="file" id="inputSprites" accept="image/*" multiple />
+              </label>
+              <button type="button" id="btnClearSprites" class="btn-sm">恢复默认圆球</button>
+            </div>
+            <div id="spriteList" class="asset-list"></div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="spritePickMode">多贴图选取模式</label>
+              <select id="spritePickMode">
+                <option value="random" selected>每次生成随机抽取</option>
+                <option value="cycle">顺序循环</option>
+                <option value="first">单一固定（第一张）</option>
+              </select>
+            </div>
+            <div class="field" style="justify-content: flex-end;">
+              <label class="check-row">
+                <input type="checkbox" id="chkCircleClip" />
+                圆形裁切贴图
+              </label>
+            </div>
+          </div>
+
+          <hr style="border:none;border-top:1px solid var(--border);margin:2px 0;" />
+
+          <div class="field">
+            <label>音频素材 <span class="val" id="audioCountLabel">内置合成音</span></label>
+            <div class="btn-group">
+              <label class="file-btn btn-sm">
+                ＋ 批量上传音频
+                <input type="file" id="inputAudio" accept="audio/*" multiple />
+              </label>
+              <button type="button" id="btnClearAudio" class="btn-sm">恢复合成音效</button>
+              <button type="button" id="btnTestSound" class="btn-sm">试听</button>
+            </div>
+            <div id="audioList" class="asset-list"></div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Behavior & End Rules -->
+      <details class="section" open>
+        <summary>动态表现与结束机制</summary>
+        <div class="section-body">
+          <div class="field">
+            <label for="motionMode">贴图动态</label>
+            <select id="motionMode">
+              <option value="upright" selected>保持直立不旋转（原视频风格）</option>
+              <option value="rotate">随碰撞微幅旋转</option>
+              <option value="squash">Q弹挤压变形（Squash & Stretch）</option>
+              <option value="both">旋转 + Q弹挤压</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="endMode">结束 / 重置机制</label>
+            <select id="endMode">
+              <option value="infinite" selected>一直增殖（手动停止 / 安全上限）</option>
+              <option value="reset_count">达到数量上限后自动重置循环</option>
+              <option value="pause_count">达到数量上限后自动暂停</option>
+              <option value="reset_time">达到时长上限后自动重置循环</option>
+              <option value="pause_time">达到时长上限后自动暂停</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="countThreshold">触发数量上限</label>
+              <input type="number" id="countThreshold" min="5" max="200" step="1" value="49" />
+            </div>
+            <div class="field">
+              <label for="timeThreshold">触发时长上限(秒)</label>
+              <input type="number" id="timeThreshold" min="3" max="180" step="0.5" value="12.5" />
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="safetyMax">浏览器防卡死上限</label>
+              <input type="number" id="safetyMax" min="20" max="250" step="5" value="120" />
+            </div>
+            <div class="field">
+              <label for="spawnCount">每次逃离新增数</label>
+              <input type="number" id="spawnCount" min="1" max="6" step="1" value="2" />
+            </div>
+          </div>
+          <div class="field-row">
+            <label class="check-row"><input type="checkbox" id="chkTrail" checked /> 淡粉色柔光拖尾</label>
+            <label class="check-row"><input type="checkbox" id="chkStars" checked /> 逃离星光微粒</label>
+          </div>
+          <label class="check-row">
+            <input type="checkbox" id="chkOuterCollision" checked />
+            逃离后圆环外壁防穿模（防穿环）
+          </label>
+          <div class="sub-note">
+            开启外壁防穿模后，已逃离的小球会沿圆环外壁弹开或滚落，不再视觉穿环；关闭则直接自由下落。若选择“自动暂停”结束机制，录制期间达到上限会自动停止录制并弹出导出框。
+          </div>
+        </div>
+      </details>
+
+      <!-- Audio Settings -->
+      <details class="section" open>
+        <summary>声音混乱度与防爆音</summary>
+        <div class="section-body">
+          <div class="field">
+            <label for="audioChaos">触发模式</label>
+            <select id="audioChaos">
+              <option value="chaos" selected>鬼畜大合唱（高频叠音 · 还原原视频）</option>
+              <option value="balanced">适度激爽（撞墙 + 逃离）</option>
+              <option value="escape">克制清爽（仅逃离发声）</option>
+              <option value="mute">静音</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>触发冷却时间 <span class="val" id="valCooldown">35 ms</span></label>
+            <input type="range" id="rngCooldown" min="0" max="300" step="5" value="35" />
+          </div>
+          <div class="field">
+            <label>最大同时发声数 <span class="val" id="valPolyphony">12</span></label>
+            <input type="range" id="rngPolyphony" min="1" max="28" step="1" value="12" />
+          </div>
+          <div class="field">
+            <label>主音量 <span class="val" id="valVolume">75%</span></label>
+            <input type="range" id="rngVolume" min="0" max="100" step="1" value="75" />
+          </div>
+          <div class="field-row">
+            <label class="check-row"><input type="checkbox" id="chkLimiter" checked /> 防爆音软限幅</label>
+            <label class="check-row"><input type="checkbox" id="chkPitchJitter" /> 轻微随机变调</label>
+          </div>
+        </div>
+      </details>
+
+      <!-- Physics & Seed -->
+      <details class="section">
+        <summary>物理手感与随机种子</summary>
+        <div class="section-body">
+          <div class="field">
+            <label for="seedInput">随机种子（Seed，固定可复现轨迹）</label>
+            <div class="seed-row">
+              <input type="number" id="seedInput" value="30" step="1" />
+              <button type="button" id="btnRandSeed" class="btn-sm">换一个</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>重力加速度 <span class="val" id="valGravity">1650</span></label>
+            <input type="range" id="rngGravity" min="400" max="3200" step="50" value="1650" />
+          </div>
+          <div class="field">
+            <label>弹性系数 <span class="val" id="valBounce">0.98</span></label>
+            <input type="range" id="rngBounce" min="0.70" max="1.05" step="0.01" value="0.98" />
+          </div>
+          <div class="field">
+            <label>圆环转速（度/秒，正数顺时针） <span class="val" id="valRingSpeed">135°/s</span></label>
+            <input type="range" id="rngRingSpeed" min="-300" max="300" step="5" value="135" />
+          </div>
+          <div class="field">
+            <label>缺口角度大小 <span class="val" id="valGapAngle">62°</span></label>
+            <input type="range" id="rngGapAngle" min="25" max="130" step="1" value="62" />
+          </div>
+          <div class="field">
+            <label>初始缺口位置（0°=右，-90°=上） <span class="val" id="valInitGap">-45°</span></label>
+            <input type="range" id="rngInitGap" min="-180" max="180" step="5" value="-45" />
+          </div>
+          <div class="field">
+            <label>角色半径（px，基于1080） <span class="val" id="valSpriteSize">58</span></label>
+            <input type="range" id="rngSpriteSize" min="28" max="95" step="2" value="58" />
+          </div>
+          <div class="field">
+            <label>圆环粗细（px） <span class="val" id="valRingWidth">12</span></label>
+            <input type="range" id="rngRingWidth" min="4" max="30" step="1" value="12" />
+          </div>
+        </div>
+      </details>
+
+      <!-- Config JSON -->
+      <details class="section">
+        <summary>参数配置（JSON 导入/导出）</summary>
+        <div class="section-body">
+          <div class="json-row">
+            <button type="button" id="btnExportJson" class="btn-sm">导出参数 JSON</button>
+            <label class="file-btn btn-sm">
+              导入参数 JSON
+              <input type="file" id="inputImportJson" accept=".json,application/json" />
+            </label>
+          </div>
+          <div class="sub-note">
+            可将调好的画幅、文案、配色、节奏与物理参数保存为本地 JSON 文件，方便下次快速恢复或分享给别人复用；兼容导入旧版导出的配置。
+          </div>
+        </div>
+      </details>
+    </aside>
+  </div>
+
+  <!-- Export Preview Modal -->
+  <div id="exportModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <h2 id="modalTitle">录制完成 — 预览与保存</h2>
+      <video id="exportPreview" controls playsinline></video>
+      <div id="exportMeta" class="modal-meta"></div>
+      <div class="sub-note">
+        如果手机相册里看不到导出的视频：通常是 <strong>.webm</strong> 格式不被自带相册索引，请去 <strong>「文件管理 → 下载 / Download」</strong> 搜索 <strong>ring-escape</strong>，或直接导入剪映/转码成 MP4。若在 App 内置预览窗无法落盘，请将本 <code>index.html</code> 用系统浏览器打开再录制。
+      </div>
+      <div class="modal-actions">
+        <button id="btnManualDownload" class="btn-primary">⬇ 下载视频文件</button>
+        <button id="btnShareVideo" class="btn-soft">↗ 分享 / 存至相册</button>
+        <span class="spacer"></span>
+        <button id="btnCloseModal">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      // Logical coordinate space: width is fixed at 1080; height & ringCy adapt between 1:1 and 9:16
+      // while RING_R stays constant so physics trajectories & Seed presets remain identical across ratios.
+      const LOGICAL_W = 1080;
+      const RING_R = LOGICAL_W * 0.355; // 383.4
+      const SUBSTEPS = 8;
+      const FIXED_DT = 1 / 60;
+
+      let logicalH = 1080;
+      let ringCx = LOGICAL_W * 0.5;
+      let ringCy = LOGICAL_W * 0.585; // 631.8
+
+      const canvas = document.getElementById("simCanvas");
+      const ctx = canvas.getContext("2d");
+      const canvasWrap = document.getElementById("canvasWrap");
+
+      // UI refs
+      const el = (id) => document.getElementById(id);
+      const statusPill = el("statusPill");
+      const statusText = el("statusText");
+      const recOverlay = el("recOverlay");
+      const recTimer = el("recTimer");
+      const metricCount = el("metricCount");
+      const metricTime = el("metricTime");
+      const metricFps = el("metricFps");
+      const metricRes = el("metricRes");
+      const metricFormat = el("metricFormat");
+      const toastEl = el("toast");
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+      }
+
+      // Deterministic PRNG (Mulberry32)
+      function createRng(seed) {
+        let a = (seed | 0) >>> 0;
+        return () => {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function normalizeAngle(rad) {
+        while (rad > Math.PI) rad -= Math.PI * 2;
+        while (rad < -Math.PI) rad += Math.PI * 2;
+        return rad;
+      }
+
+      // Seed presets (verified with decoupled physics PRNG)
+      const SEED_PRESET_IDS = new Set([30, 18, 71, 11, 157, 42]);
+
+      // Rhythm presets
+      const RHYTHM_PRESETS = {
+        default_infinite: {
+          endMode: "infinite",
+          countThreshold: 49,
+          timeThreshold: 12.5,
+          safetyMax: 120,
+          spawnCount: 2,
+          audioChaos: "chaos",
+          cooldownMs: 35,
+          seed: 30,
+          gravity: 1650,
+          bounce: 0.98,
+          ringSpeedDeg: 135,
+          gapAngleDeg: 62,
+          initGapDeg: -45,
+          spriteRadius: 58,
+          ringWidth: 12,
+        },
+        classic_loop: {
+          endMode: "reset_count",
+          countThreshold: 49,
+          timeThreshold: 12.5,
+          safetyMax: 120,
+          spawnCount: 2,
+          audioChaos: "chaos",
+          cooldownMs: 35,
+          seed: 30,
+          gravity: 1650,
+          bounce: 0.98,
+          ringSpeedDeg: 135,
+          gapAngleDeg: 62,
+          initGapDeg: -45,
+          spriteRadius: 58,
+          ringWidth: 12,
+        },
+        short_video_stop: {
+          endMode: "pause_time",
+          countThreshold: 49,
+          timeThreshold: 12.5,
+          safetyMax: 120,
+          spawnCount: 2,
+          audioChaos: "chaos",
+          cooldownMs: 35,
+          seed: 18,
+          gravity: 1650,
+          bounce: 0.98,
+          ringSpeedDeg: 135,
+          gapAngleDeg: 62,
+          initGapDeg: -45,
+          spriteRadius: 58,
+          ringWidth: 12,
+        },
+        fast_frenzy: {
+          endMode: "infinite",
+          countThreshold: 49,
+          timeThreshold: 10.5,
+          safetyMax: 120,
+          spawnCount: 2,
+          audioChaos: "chaos",
+          cooldownMs: 25,
+          seed: 71,
+          gravity: 1850,
+          bounce: 1.0,
+          ringSpeedDeg: 175,
+          gapAngleDeg: 74,
+          initGapDeg: -45,
+          spriteRadius: 54,
+          ringWidth: 12,
+        },
+        chill_watch: {
+          endMode: "infinite",
+          countThreshold: 49,
+          timeThreshold: 20,
+          safetyMax: 120,
+          spawnCount: 2,
+          audioChaos: "escape",
+          cooldownMs: 60,
+          seed: 157,
+          gravity: 1450,
+          bounce: 0.96,
+          ringSpeedDeg: 110,
+          gapAngleDeg: 58,
+          initGapDeg: -45,
+          spriteRadius: 58,
+          ringWidth: 12,
+        },
+      };
+
+      // Default & configurable state
+      const DEFAULT_CONFIG = {
+        aspectRatio: "1:1",
+        rhythmPreset: "default_infinite",
+        line1: "每当小球逃离，",
+        line2: "就会增加两个小球",
+        highlight: "两个",
+        highlightColor: "#e60012",
+        countTpl: "小球总数：{count}",
+        bgColor: "#ffffff",
+        textColor: "#111111",
+        ringColor: "#111111",
+        spritePickMode: "random",
+        circleClip: false,
+        motionMode: "upright",
+        endMode: "infinite",
+        countThreshold: 49,
+        timeThreshold: 12.5,
+        safetyMax: 120,
+        spawnCount: 2,
+        trail: true,
+        stars: true,
+        outerRingCollision: true,
+        audioChaos: "chaos",
+        cooldownMs: 35,
+        polyphony: 12,
+        volume: 0.75,
+        limiter: true,
+        pitchJitter: false,
+        seed: 30,
+        gravity: 1650,
+        bounce: 0.98,
+        ringSpeedDeg: 135,
+        gapAngleDeg: 62,
+        initGapDeg: -45,
+        spriteRadius: 58,
+        ringWidth: 12,
+        exportRes: 1080,
+        exportFps: 60,
+      };
+
+      const config = { ...DEFAULT_CONFIG };
+
+      // Assets
+      const spriteAssets = []; // { id, img, url, name }
+      let spriteCycleIdx = 0;
+      const audioBuffers = []; // { id, buffer, name }
+      let assetIdCounter = 1;
+
+      // Simulation state
+      let rng = createRng(config.seed); // physics-only PRNG
+      let fxRng = createRng((config.seed ^ 0x9e3779b9) >>> 0); // appearance / fx-only PRNG
+      let balls = [];
+      let particles = [];
+      let gapCenter = (config.initGapDeg * Math.PI) / 180;
+      let simTime = 0;
+      let escapedTotal = 0;
+      let running = true;
+      let nextBallId = 1;
+
+      // FPS tracker
+      let lastFrameTime = performance.now();
+      let accumulator = 0;
+      let fpsFrames = 0;
+      let fpsLastSample = performance.now();
+      let displayFps = 60;
+
+      // Web Audio state
+      let audioCtx = null;
+      let voiceBus = null;
+      let compressorNode = null;
+      let masterGain = null;
+      let mediaAudioDest = null;
+      let keepAliveOsc = null;
+      let keepAliveGain = null;
+      let lastAudioTriggerMs = 0;
+      let activeVoices = 0;
+      const synthNotes = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66];
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          audioCtx = new AC();
+          voiceBus = audioCtx.createGain();
+          compressorNode = audioCtx.createDynamicsCompressor();
+          compressorNode.threshold.value = -10;
+          compressorNode.knee.value = 18;
+          compressorNode.ratio.value = 12;
+          compressorNode.attack.value = 0.003;
+          compressorNode.release.value = 0.14;
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = config.volume;
+          mediaAudioDest = audioCtx.createMediaStreamDestination();
+
+          // Silent keep-alive source to keep MediaRecorder audio track active without drift
+          keepAliveOsc = audioCtx.createOscillator();
+          keepAliveGain = audioCtx.createGain();
+          keepAliveGain.gain.value = 0;
+          keepAliveOsc.connect(keepAliveGain);
+          keepAliveGain.connect(mediaAudioDest);
+          keepAliveOsc.start();
+
+          reconnectAudioGraph();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function reconnectAudioGraph() {
+        if (!audioCtx) return;
+        try { voiceBus.disconnect(); } catch (_) {}
+        try { compressorNode.disconnect(); } catch (_) {}
+        try { masterGain.disconnect(); } catch (_) {}
+        if (config.limiter) {
+          voiceBus.connect(compressorNode);
+          compressorNode.connect(masterGain);
+        } else {
+          voiceBus.connect(masterGain);
+        }
+        masterGain.gain.value = config.volume;
+        masterGain.connect(audioCtx.destination);
+        masterGain.connect(mediaAudioDest);
+      }
+
+      function triggerSound(kind, intensity = 1) {
+        if (config.audioChaos === "mute") return;
+        if (config.audioChaos === "escape" && kind !== "escape") return;
+        if (config.audioChaos === "balanced" && kind === "ball") return;
+        if (!audioCtx || audioCtx.state !== "running") return;
+
+        const nowMs = performance.now();
+        const cooldown =
+          kind === "escape"
+            ? Math.min(config.cooldownMs, 20)
+            : config.audioChaos === "balanced"
+              ? Math.max(config.cooldownMs, 65)
+              : config.cooldownMs;
+
+        if (kind !== "escape" && nowMs - lastAudioTriggerMs < cooldown) return;
+        if (activeVoices >= config.polyphony && kind !== "escape") return;
+        lastAudioTriggerMs = nowMs;
+
+        const now = audioCtx.currentTime;
+        const clampedInt = Math.max(0.25, Math.min(1, intensity));
+
+        if (audioBuffers.length > 0) {
+          const picked = audioBuffers[Math.floor(Math.random() * audioBuffers.length)];
+          const src = audioCtx.createBufferSource();
+          src.buffer = picked.buffer;
+          if (config.pitchJitter) {
+            src.playbackRate.value = 0.92 + Math.random() * 0.18;
+          }
+          const g = audioCtx.createGain();
+          g.gain.value = (kind === "escape" ? 0.95 : 0.65) * clampedInt;
+          src.connect(g);
+          g.connect(voiceBus);
+          activeVoices++;
+          src.onended = () => { activeVoices = Math.max(0, activeVoices - 1); };
+          src.start(now);
+          return;
+        }
+
+        // Default synthesized cute bounce/escape chime
+        if (kind === "escape") {
+          const freqs = [783.99, 1046.5, 1318.5];
+          freqs.forEach((f, idx) => {
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = idx === 2 ? "sine" : "triangle";
+            const t = now + idx * 0.04;
+            osc.frequency.setValueAtTime(f * (config.pitchJitter ? 0.96 + Math.random() * 0.08 : 1), t);
+            g.gain.setValueAtTime(0.001, t);
+            g.gain.exponentialRampToValueAtTime(0.22, t + 0.012);
+            g.gain.exponentialRampToValueAtTime(0.0008, t + 0.22);
+            osc.connect(g);
+            g.connect(voiceBus);
+            activeVoices++;
+            osc.onended = () => { activeVoices = Math.max(0, activeVoices - 1); };
+            osc.start(t);
+            osc.stop(t + 0.24);
+          });
+        } else {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          const baseFreq = synthNotes[Math.floor(Math.random() * synthNotes.length)];
+          const freq = baseFreq * (kind === "ball" ? 1.15 : 1) * (config.pitchJitter ? 0.92 + Math.random() * 0.16 : 1);
+          osc.type = kind === "ball" ? "sine" : "triangle";
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * (kind === "ball" ? 1.2 : 0.72), now + 0.09);
+          const peak = (kind === "ball" ? 0.11 : 0.18) * clampedInt;
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.exponentialRampToValueAtTime(peak, now + 0.008);
+          g.gain.exponentialRampToValueAtTime(0.0008, now + 0.12);
+          osc.connect(g);
+          g.connect(voiceBus);
+          activeVoices++;
+          osc.onended = () => { activeVoices = Math.max(0, activeVoices - 1); };
+          osc.start(now);
+          osc.stop(now + 0.13);
+        }
+      }
+
+      // Apply 1:1 / 9:16 canvas layout & resolution
+      function applyCanvasLayout(preserveState = true) {
+        const isVertical = config.aspectRatio === "9:16";
+        const newLogicalH = isVertical ? 1920 : 1080;
+        const newRingCy = isVertical ? 1040 : LOGICAL_W * 0.585;
+        const dy = newRingCy - ringCy;
+
+        if (preserveState && dy !== 0) {
+          for (const b of balls) {
+            b.y += dy;
+            for (const p of b.trail) p.y += dy;
+          }
+          for (const p of particles) p.y += dy;
+        }
+
+        logicalH = newLogicalH;
+        ringCx = LOGICAL_W * 0.5;
+        ringCy = newRingCy;
+
+        const w = Number(config.exportRes) === 720 ? 720 : 1080;
+        config.exportRes = w;
+        const h = isVertical ? Math.round((w * 16) / 9) : w;
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+
+        canvasWrap.classList.toggle("ratio-9-16", isVertical);
+        const label = `${w}×${h}`;
+        el("valResLabel").textContent = label;
+        metricRes.textContent = label;
+      }
+
+      // Appearance-only PRNG helper calls
+      function pickSprite() {
+        if (spriteAssets.length === 0) return null;
+        if (config.spritePickMode === "first") return spriteAssets[0];
+        if (config.spritePickMode === "cycle") {
+          const s = spriteAssets[spriteCycleIdx % spriteAssets.length];
+          spriteCycleIdx++;
+          return s;
+        }
+        return spriteAssets[Math.floor(fxRng() * spriteAssets.length)];
+      }
+
+      function spawnStars(x, y, count = 8) {
+        if (!config.stars) return;
+        for (let i = 0; i < count; i++) {
+          const a = fxRng() * Math.PI * 2;
+          const sp = 90 + fxRng() * 240;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(a) * sp,
+            vy: Math.sin(a) * sp - 40,
+            life: 0,
+            maxLife: 0.35 + fxRng() * 0.35,
+            size: 6 + fxRng() * 10,
+            rot: fxRng() * Math.PI * 2,
+          });
+        }
+      }
+
+      function createBall(x, y, vx, vy, popIn = false) {
+        return {
+          id: nextBallId++,
+          x,
+          y,
+          vx,
+          vy,
+          r: config.spriteRadius,
+          escaped: false,
+          spawnAge: popIn ? 0 : 1,
+          angle: 0,
+          angVel: 0,
+          sx: 1,
+          sy: 1,
+          trail: [],
+          sprite: pickSprite(),
+          hueShift: (fxRng() - 0.5) * 14,
+        };
+      }
+
+      // Physics-only rng() calls inside spawnInsideSafe (must match deterministic seed scan)
+      function spawnInsideSafe() {
+        const r = config.spriteRadius;
+        const maxDist = Math.max(10, RING_R - config.ringWidth * 0.5 - r * 1.45);
+        let bestX = ringCx;
+        let bestY = ringCy - RING_R * 0.1;
+        for (let attempt = 0; attempt < 24; attempt++) {
+          const a = rng() * Math.PI * 2;
+          const d = Math.sqrt(rng()) * maxDist * 0.85;
+          const cx = ringCx + Math.cos(a) * d;
+          const cy = ringCy + Math.sin(a) * d - r * 0.15;
+          let overlaps = false;
+          for (const b of balls) {
+            if (!b.escaped && Math.hypot(b.x - cx, b.y - cy) < r * 1.75) {
+              overlaps = true;
+              break;
+            }
+          }
+          bestX = cx;
+          bestY = cy;
+          if (!overlaps) break;
+        }
+        const a = rng() * Math.PI * 2;
+        const sp = 220 + rng() * 320;
+        const vx = Math.cos(a) * sp;
+        const vy = -Math.abs(Math.sin(a)) * sp * 0.7 - 120;
+        balls.push(createBall(bestX, bestY, vx, vy, true));
+      }
+
+      function resetSim(keepRunning = true) {
+        rng = createRng(config.seed);
+        fxRng = createRng((config.seed ^ 0x9e3779b9) >>> 0);
+        balls = [];
+        particles = [];
+        spriteCycleIdx = 0;
+        gapCenter = (config.initGapDeg * Math.PI) / 180;
+        simTime = 0;
+        escapedTotal = 0;
+        nextBallId = 1;
+        const initVx = (rng() - 0.5) * 320 + (rng() > 0.5 ? 120 : -120);
+        const initVy = -140 - rng() * 140;
+        balls.push(createBall(ringCx, ringCy - RING_R * 0.25, initVx, initVy, false));
+        running = keepRunning;
+        updateStatusUI();
+      }
+
+      function updateStatusUI() {
+        const rec = isRecording();
+        statusPill.classList.toggle("recording", rec);
+        statusPill.classList.toggle("paused", !rec && !running);
+        statusText.textContent = rec ? "录制中" : running ? "运行中" : "已暂停";
+        el("btnPlayPause").textContent = running ? "⏸ 暂停" : "▶ 继续";
+      }
+
+      function setRecordingLocks(locked) {
+        el("aspectRatio").disabled = locked;
+        el("exportRes").disabled = locked;
+        el("exportFps").disabled = locked;
+        el("btnRecord").disabled = locked;
+        el("btnStopRecord").disabled = !locked;
+      }
+
+      function clampSpeed(b, maxSpd) {
+        const spd = Math.hypot(b.vx, b.vy);
+        if (spd > maxSpd) {
+          const s = maxSpd / spd;
+          b.vx *= s;
+          b.vy *= s;
+        }
+      }
+
+      function stepPhysics(dt) {
+        simTime += dt;
+
+        // Check time-based end rules
+        if (
+          (config.endMode === "reset_time" || config.endMode === "pause_time") &&
+          simTime >= config.timeThreshold
+        ) {
+          if (config.endMode === "reset_time") {
+            resetSim(true);
+            return;
+          } else {
+            running = false;
+            updateStatusUI();
+            if (isRecording()) stopRecording();
+            return;
+          }
+        }
+
+        const subDt = dt / SUBSTEPS;
+        const ringRadPerSec = (config.ringSpeedDeg * Math.PI) / 180;
+        const gapHalf = ((config.gapAngleDeg * Math.PI) / 180) * 0.5;
+        const halfStroke = config.ringWidth * 0.5;
+        const minSpeed = 320;
+        const maxSpeed = 1650;
+        const outerMaxSpeed = 1850;
+
+        for (let step = 0; step < SUBSTEPS; step++) {
+          gapCenter = normalizeAngle(gapCenter + ringRadPerSec * subDt);
+
+          // Cap endpoints (rounded caps at gap edges) with tangential linear velocity
+          const tipAngles = [gapCenter - gapHalf, gapCenter + gapHalf];
+          const tips = tipAngles.map((a) => ({
+            x: ringCx + Math.cos(a) * RING_R,
+            y: ringCy + Math.sin(a) * RING_R,
+            vx: -Math.sin(a) * ringRadPerSec * RING_R,
+            vy: Math.cos(a) * ringRadPerSec * RING_R,
+          }));
+
+          // Integrate balls + wall collisions
+          const newlyEscaped = [];
+          for (const b of balls) {
+            b.r = config.spriteRadius;
+            b.vy += config.gravity * subDt;
+            b.x += b.vx * subDt;
+            b.y += b.vy * subDt;
+            b.angle += b.angVel * subDt;
+            b.angVel *= Math.pow(0.25, subDt);
+
+            if (b.spawnAge < 1) {
+              b.spawnAge = Math.min(1, b.spawnAge + subDt / 0.18);
+            }
+            // Recover squash/stretch
+            b.sx += (1 - b.sx) * Math.min(1, subDt * 18);
+            b.sy += (1 - b.sy) * Math.min(1, subDt * 18);
+
+            if (b.escaped) {
+              // Optional outer-wall anti-clipping collision (never calls physics rng())
+              if (config.outerRingCollision) {
+                let dx = b.x - ringCx;
+                let dy = b.y - ringCy;
+                let dist = Math.hypot(dx, dy);
+                const outerLimit = RING_R + halfStroke + b.r;
+                if (dist > 0.0001 && dist < outerLimit + 4) {
+                  // 1. Check rounded gap lip tips first
+                  const tipMinD = b.r + halfStroke;
+                  for (const tip of tips) {
+                    const tx = b.x - tip.x;
+                    const ty = b.y - tip.y;
+                    const td = Math.hypot(tx, ty);
+                    if (td > 0.0001 && td < tipMinD) {
+                      const nx = tx / td;
+                      const ny = ty / td;
+                      b.x = tip.x + nx * tipMinD;
+                      b.y = tip.y + ny * tipMinD;
+                      const rvx = b.vx - tip.vx * 0.35;
+                      const rvy = b.vy - tip.vy * 0.35;
+                      const vn = rvx * nx + rvy * ny;
+                      if (vn < 0) {
+                        const j = -(1 + Math.min(0.88, config.bounce * 0.85)) * vn;
+                        b.vx += j * nx;
+                        b.vy += j * ny;
+                        clampSpeed(b, outerMaxSpeed);
+                        if (config.motionMode === "rotate" || config.motionMode === "both") {
+                          b.angVel += (fxRng() - 0.5) * 3.2;
+                        }
+                        if (config.motionMode === "squash" || config.motionMode === "both") {
+                          b.sx = 1.16;
+                          b.sy = 0.86;
+                        }
+                        if (Math.abs(vn) > 140) {
+                          triggerSound("wall", Math.min(0.75, Math.abs(vn) / 1000));
+                        }
+                      }
+                    }
+                  }
+
+                  // 2. Recompute relative to ring center for outer arc & gap re-entry barrier
+                  dx = b.x - ringCx;
+                  dy = b.y - ringCy;
+                  dist = Math.hypot(dx, dy);
+                  if (dist > 0.0001) {
+                    const ang = Math.atan2(dy, dx);
+                    const diff = Math.abs(normalizeAngle(ang - gapCenter));
+                    const nx = dx / dist;
+                    const ny = dy / dist;
+
+                    if (diff >= gapHalf && dist < outerLimit) {
+                      b.x = ringCx + nx * outerLimit;
+                      b.y = ringCy + ny * outerLimit;
+                      const vn = b.vx * nx + b.vy * ny;
+                      if (vn < 0) {
+                        const tx = -ny;
+                        const ty = nx;
+                        const vt = b.vx * tx + b.vy * ty + ringRadPerSec * 18;
+                        const newVn = -vn * Math.min(0.85, config.bounce * 0.82);
+                        b.vx = newVn * nx + vt * tx;
+                        b.vy = newVn * ny + vt * ty;
+                        clampSpeed(b, outerMaxSpeed);
+                        if (config.motionMode === "rotate" || config.motionMode === "both") {
+                          b.angVel = Math.max(-7, Math.min(7, (vt / 180) * 0.6 + (fxRng() - 0.5) * 2));
+                        }
+                        if (config.motionMode === "squash" || config.motionMode === "both") {
+                          const factor = Math.min(0.22, Math.abs(vn) / 2800 + 0.06);
+                          b.sx = 1 + factor;
+                          b.sy = 1 - factor;
+                        }
+                        if (Math.abs(vn) > 140) {
+                          triggerSound("wall", Math.min(0.75, Math.abs(vn) / 1000));
+                        }
+                      }
+                    } else if (diff < gapHalf && dist < RING_R + halfStroke) {
+                      // Prevent an already-escaped ball falling from above from dropping back inside
+                      b.x = ringCx + nx * (RING_R + halfStroke);
+                      b.y = ringCy + ny * (RING_R + halfStroke);
+                      const vn = b.vx * nx + b.vy * ny;
+                      if (vn < 0) {
+                        const tx = -ny;
+                        const ty = nx;
+                        const vt = b.vx * tx + b.vy * ty;
+                        const newVn = Math.max(Math.abs(vn) * 0.65, 160);
+                        b.vx = newVn * nx + vt * tx;
+                        b.vy = newVn * ny + vt * ty;
+                        clampSpeed(b, outerMaxSpeed);
+                      }
+                    }
+                  }
+                }
+              }
+              continue;
+            }
+
+            const dx = b.x - ringCx;
+            const dy = b.y - ringCy;
+            const dist = Math.hypot(dx, dy);
+
+            // Already crossed past center radius => escaped
+            if (dist >= RING_R) {
+              b.escaped = true;
+              newlyEscaped.push(b);
+              continue;
+            }
+
+            const ang = Math.atan2(dy, dx);
+            const diff = Math.abs(normalizeAngle(ang - gapCenter));
+
+            if (diff < gapHalf) {
+              // Inside gap angular region: test collision against rounded lip tips
+              for (const tip of tips) {
+                const tx = b.x - tip.x;
+                const ty = b.y - tip.y;
+                const td = Math.hypot(tx, ty);
+                const minD = b.r + halfStroke;
+                if (td > 0.0001 && td < minD) {
+                  const nx = tx / td;
+                  const ny = ty / td;
+                  b.x = tip.x + nx * minD;
+                  b.y = tip.y + ny * minD;
+                  const vn = b.vx * nx + b.vy * ny;
+                  if (vn < 0) {
+                    const j = -(1 + config.bounce) * vn;
+                    b.vx += j * nx;
+                    b.vy += j * ny;
+                    b.angVel += (fxRng() - 0.5) * 4;
+                    if (config.motionMode === "squash" || config.motionMode === "both") {
+                      b.sx = 1.24;
+                      b.sy = 0.78;
+                    }
+                    triggerSound("wall", Math.min(1, Math.abs(vn) / 900));
+                  }
+                }
+              }
+              if (Math.hypot(b.x - ringCx, b.y - ringCy) >= RING_R - halfStroke * 0.15) {
+                b.escaped = true;
+                newlyEscaped.push(b);
+              }
+            } else {
+              // Solid arc wall collision
+              const limit = RING_R - halfStroke - b.r;
+              if (dist > limit && dist > 0.0001) {
+                const nx = dx / dist;
+                const ny = dy / dist;
+                b.x = ringCx + nx * limit;
+                b.y = ringCy + ny * limit;
+
+                const vn = b.vx * nx + b.vy * ny;
+                if (vn > 0) {
+                  // Tangent vector
+                  const tx = -ny;
+                  const ty = nx;
+                  let vt = b.vx * tx + b.vy * ty;
+                  // Subtle energy coupling from rotating wall + anti-stall jitter (physics PRNG)
+                  vt += ringRadPerSec * 14 + (rng() - 0.5) * 18;
+                  const newVn = -Math.max(Math.abs(vn) * config.bounce, minSpeed * 0.55);
+                  b.vx = newVn * nx + vt * tx;
+                  b.vy = newVn * ny + vt * ty;
+
+                  const spd = Math.hypot(b.vx, b.vy);
+                  if (spd < minSpeed) {
+                    const s = minSpeed / Math.max(1, spd);
+                    b.vx *= s;
+                    b.vy *= s;
+                  } else if (spd > maxSpeed) {
+                    const s = maxSpeed / spd;
+                    b.vx *= s;
+                    b.vy *= s;
+                  }
+
+                  if (config.motionMode === "rotate" || config.motionMode === "both") {
+                    b.angVel = Math.max(-7, Math.min(7, (vt / 160) * 0.7 + (fxRng() - 0.5) * 2.5));
+                  }
+                  if (config.motionMode === "squash" || config.motionMode === "both") {
+                    const factor = Math.min(0.28, Math.abs(vn) / 2600 + 0.08);
+                    b.sx = 1 + factor;
+                    b.sy = 1 - factor;
+                  }
+
+                  triggerSound("wall", Math.min(1, Math.abs(vn) / 850));
+                }
+              }
+            }
+          }
+
+          // Handle escapes
+          if (newlyEscaped.length > 0) {
+            for (const eb of newlyEscaped) {
+              escapedTotal++;
+              spawnStars(eb.x, eb.y, 8);
+              triggerSound("escape", 1);
+
+              const maxAllowed =
+                config.endMode === "reset_count" || config.endMode === "pause_count"
+                  ? Math.max(config.countThreshold, config.safetyMax)
+                  : config.safetyMax;
+
+              for (let k = 0; k < config.spawnCount; k++) {
+                if (balls.length < maxAllowed) {
+                  spawnInsideSafe();
+                }
+              }
+
+              // Check count threshold right after spawn
+              if (
+                (config.endMode === "reset_count" || config.endMode === "pause_count") &&
+                balls.length >= config.countThreshold
+              ) {
+                if (config.endMode === "reset_count") {
+                  resetSim(true);
+                  return;
+                } else {
+                  running = false;
+                  updateStatusUI();
+                  if (isRecording()) stopRecording();
+                  return;
+                }
+              }
+            }
+          }
+
+          // Ball-to-ball collisions
+          const n = balls.length;
+          for (let i = 0; i < n; i++) {
+            const a = balls[i];
+            if (a.escaped) continue;
+            for (let j = i + 1; j < n; j++) {
+              const b = balls[j];
+              if (b.escaped) continue;
+              const dx = b.x - a.x;
+              const dy = b.y - a.y;
+              const minD = a.r + b.r;
+              const distSq = dx * dx + dy * dy;
+              if (distSq > 0.0001 && distSq < minD * minD) {
+                const dist = Math.sqrt(distSq);
+                const nx = dx / dist;
+                const ny = dy / dist;
+                const overlap = (minD - dist) * 0.5;
+                a.x -= nx * overlap;
+                a.y -= ny * overlap;
+                b.x += nx * overlap;
+                b.y += ny * overlap;
+
+                const rvx = b.vx - a.vx;
+                const rvy = b.vy - a.vy;
+                const velAlongNormal = rvx * nx + rvy * ny;
+                if (velAlongNormal < 0) {
+                  const e = Math.min(0.95, config.bounce);
+                  const imp = (-(1 + e) * velAlongNormal) * 0.5;
+                  a.vx -= imp * nx;
+                  a.vy -= imp * ny;
+                  b.vx += imp * nx;
+                  b.vy += imp * ny;
+
+                  if (Math.abs(velAlongNormal) > 220) {
+                    if (config.motionMode === "squash" || config.motionMode === "both") {
+                      a.sx = 1.14; a.sy = 0.88;
+                      b.sx = 1.14; b.sy = 0.88;
+                    }
+                    if (config.motionMode === "rotate" || config.motionMode === "both") {
+                      a.angVel += (fxRng() - 0.5) * 3;
+                      b.angVel += (fxRng() - 0.5) * 3;
+                    }
+                    if (Math.abs(velAlongNormal) > 360) {
+                      triggerSound("ball", Math.min(0.85, Math.abs(velAlongNormal) / 1100));
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        // Record trails (once per base frame)
+        if (config.trail) {
+          for (const b of balls) {
+            b.trail.push({ x: b.x, y: b.y });
+            const maxLen = b.escaped ? 14 : 9;
+            if (b.trail.length > maxLen) b.trail.shift();
+          }
+        } else {
+          for (const b of balls) b.trail.length = 0;
+        }
+
+        // Update star particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life += dt;
+          if (p.life >= p.maxLife) {
+            particles.splice(i, 1);
+            continue;
+          }
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 260 * dt;
+          p.rot += dt * 4;
+        }
+
+        // Remove off-screen escaped balls (dynamic bounds for 1:1 / 9:16)
+        balls = balls.filter(
+          (b) =>
+            !(
+              b.escaped &&
+              (b.y - b.r > logicalH + 100 || b.x + b.r < -140 || b.x - b.r > LOGICAL_W + 140)
+            )
+        );
+      }
+
+      // Draw helpers
+      const FONT_STACK = `-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "WenQuanYi Micro Hei", sans-serif`;
+
+      function drawCenteredFitText(text, y, baseSize, weight, color) {
+        if (!text) return;
+        const maxWidth = LOGICAL_W - 96;
+        let size = baseSize;
+        ctx.font = `${weight} ${size}px ${FONT_STACK}`;
+        const w = ctx.measureText(text).width;
+        if (w > maxWidth) {
+          size = Math.max(20, Math.floor(size * (maxWidth / w)));
+          ctx.font = `${weight} ${size}px ${FONT_STACK}`;
+        }
+        ctx.fillStyle = color;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(text, LOGICAL_W * 0.5, y);
+      }
+
+      function drawLine2WithHighlight(line2, highlight, highlightColor, baseColor, y, baseSize) {
+        if (!line2) return;
+        const maxWidth = LOGICAL_W - 96;
+        let size = baseSize;
+        ctx.font = `800 ${size}px ${FONT_STACK}`;
+        let totalW = ctx.measureText(line2).width;
+        if (totalW > maxWidth) {
+          size = Math.max(20, Math.floor(size * (maxWidth / totalW)));
+          ctx.font = `800 ${size}px ${FONT_STACK}`;
+          totalW = ctx.measureText(line2).width;
+        }
+
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+
+        if (!highlight || !line2.includes(highlight)) {
+          ctx.fillStyle = baseColor;
+          ctx.fillText(line2, (LOGICAL_W - totalW) * 0.5, y);
+          return;
+        }
+
+        const parts = line2.split(highlight);
+        let curX = (LOGICAL_W - totalW) * 0.5;
+        for (let i = 0; i < parts.length; i++) {
+          if (parts[i]) {
+            ctx.fillStyle = baseColor;
+            ctx.fillText(parts[i], curX, y);
+            curX += ctx.measureText(parts[i]).width;
+          }
+          if (i < parts.length - 1) {
+            ctx.fillStyle = highlightColor;
+            ctx.fillText(highlight, curX, y);
+            curX += ctx.measureText(highlight).width;
+          }
+        }
+      }
+
+      function drawDefaultOrb(r, hueShift) {
+        const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.32, r * 0.08, 0, 0, r);
+        const h = Math.round(344 + hueShift);
+        grad.addColorStop(0, "#ffffff");
+        grad.addColorStop(0.55, `hsl(${h}, 92%, 90%)`);
+        grad.addColorStop(1, `hsl(${h}, 86%, 72%)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.lineWidth = Math.max(2, r * 0.055);
+        ctx.strokeStyle = `hsl(${h}, 72%, 62%)`;
+        ctx.stroke();
+
+        // Gloss highlight
+        ctx.fillStyle = "rgba(255,255,255,0.78)";
+        ctx.beginPath();
+        ctx.ellipse(-r * 0.3, -r * 0.36, r * 0.28, r * 0.16, -0.55, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawStar(x, y, size, rot, alpha) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = "#ff9bb8";
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const rad = i % 2 === 0 ? size : size * 0.32;
+          const a = (i * Math.PI) / 4;
+          if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function easeOutBack(t) {
+        const c1 = 1.70158;
+        const c3 = c1 + 1;
+        return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+      }
+
+      function render() {
+        const scale = canvas.width / LOGICAL_W;
+        ctx.save();
+        ctx.scale(scale, scale);
+
+        // Background
+        ctx.fillStyle = config.bgColor;
+        ctx.fillRect(0, 0, LOGICAL_W, logicalH);
+
+        // Soft pink trails first (behind sprites and subtle behind ring)
+        if (config.trail) {
+          for (const b of balls) {
+            const len = b.trail.length;
+            for (let i = 0; i < len - 1; i++) {
+              const p = b.trail[i];
+              const t = (i + 1) / len;
+              const rad = b.r * (0.45 + 0.55 * t);
+              const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad * 1.15);
+              g.addColorStop(0, `rgba(255, 165, 194, ${(t * 0.24).toFixed(3)})`);
+              g.addColorStop(1, "rgba(255, 165, 194, 0)");
+              ctx.fillStyle = g;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, rad * 1.15, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+
+        // Top titles (adaptive for 1:1 and 9:16)
+        const isVertical = config.aspectRatio === "9:16";
+        const y1 = isVertical ? 280 : 88;
+        const y2 = isVertical ? 364 : 158;
+        const y3 = isVertical ? 434 : 214;
+        const titleSize = isVertical ? 66 : 60;
+        const countSize = isVertical ? 36 : 30;
+
+        drawCenteredFitText(config.line1, y1, titleSize, 800, config.textColor);
+        drawLine2WithHighlight(config.line2, config.highlight, config.highlightColor, config.textColor, y2, titleSize);
+        if (config.countTpl) {
+          const countStr = config.countTpl.replace(/\{count\}/g, String(balls.length));
+          drawCenteredFitText(countStr, y3, countSize, 600, config.textColor);
+        }
+
+        // Rotating notched ring
+        const gapHalf = ((config.gapAngleDeg * Math.PI) / 180) * 0.5;
+        ctx.save();
+        ctx.strokeStyle = config.ringColor;
+        ctx.lineWidth = config.ringWidth;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.arc(ringCx, ringCy, RING_R, gapCenter + gapHalf, gapCenter - gapHalf + Math.PI * 2, false);
+        ctx.stroke();
+        ctx.restore();
+
+        // Escape pink stars
+        for (const p of particles) {
+          const alpha = Math.max(0, 1 - p.life / p.maxLife);
+          drawStar(p.x, p.y, p.size * (0.7 + 0.5 * alpha), p.rot, alpha * 0.9);
+        }
+
+        // Entities
+        for (const b of balls) {
+          const popScale = b.spawnAge < 1 ? Math.max(0.05, easeOutBack(b.spawnAge)) : 1;
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          ctx.rotate(config.motionMode === "rotate" || config.motionMode === "both" ? b.angle : 0);
+          ctx.scale(b.sx * popScale, b.sy * popScale);
+
+          if (b.sprite && b.sprite.img.complete && b.sprite.img.naturalWidth > 0) {
+            const img = b.sprite.img;
+            if (config.circleClip) {
+              ctx.beginPath();
+              ctx.arc(0, 0, b.r, 0, Math.PI * 2);
+              ctx.closePath();
+              ctx.clip();
+            }
+            const aspect = img.naturalWidth / img.naturalHeight;
+            let dw = b.r * 2;
+            let dh = b.r * 2;
+            if (aspect > 1) {
+              dh = dw / aspect;
+            } else {
+              dw = dh * aspect;
+            }
+            ctx.drawImage(img, -dw * 0.5, -dh * 0.5, dw, dh);
+          } else {
+            drawDefaultOrb(b.r, b.hueShift);
+          }
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+
+        fpsFrames++;
+        if (now - fpsLastSample >= 500) {
+          displayFps = Math.round((fpsFrames * 1000) / (now - fpsLastSample));
+          fpsFrames = 0;
+          fpsLastSample = now;
+        }
+
+        if (running) {
+          accumulator += dt;
+          let steps = 0;
+          while (accumulator >= FIXED_DT && steps < 4) {
+            stepPhysics(FIXED_DT);
+            accumulator -= FIXED_DT;
+            steps++;
+          }
+        }
+
+        render();
+
+        metricCount.textContent = `场上总数：${balls.length}（已逃离：${escapedTotal}）`;
+        metricTime.textContent = `时间：${simTime.toFixed(1)}s`;
+        metricFps.textContent = `FPS：${displayFps}`;
+
+        if (isRecording()) {
+          const recSec = (performance.now() - recStartMs) / 1000;
+          const m = Math.floor(recSec / 60);
+          const s = recSec - m * 60;
+          recTimer.textContent = `REC ${String(m).padStart(2, "0")}:${s.toFixed(1).padStart(4, "0")}`;
+        }
+
+        requestAnimationFrame(loop);
+      }
+
+      // Recording / Export logic
+      let mediaRecorder = null;
+      let recordedChunks = [];
+      let recStartMs = 0;
+      let chosenMime = "";
+      let chosenExt = "webm";
+      let lastBlob = null;
+      let lastBlobUrl = null;
+      let lastFilename = "";
+
+      function detectBestMime() {
+        if (!window.MediaRecorder) return { mime: "", ext: "webm" };
+        const candidates = [
+          { mime: "video/mp4;codecs=avc1.42E01E,mp4a.40.2", ext: "mp4" },
+          { mime: "video/mp4;codecs=avc1,mp4a.40.2", ext: "mp4" },
+          { mime: "video/mp4", ext: "mp4" },
+          { mime: "video/webm;codecs=vp9,opus", ext: "webm" },
+          { mime: "video/webm;codecs=vp8,opus", ext: "webm" },
+          { mime: "video/webm", ext: "webm" },
+        ];
+        for (const c of candidates) {
+          try {
+            if (MediaRecorder.isTypeSupported(c.mime)) return c;
+          } catch (_) {}
+        }
+        return { mime: "", ext: "webm" };
+      }
+
+      const detected = detectBestMime();
+      chosenMime = detected.mime;
+      chosenExt = detected.ext;
+      metricFormat.textContent = window.MediaRecorder
+        ? `将导出：.${chosenExt.toUpperCase()}`
+        : "浏览器不支持录屏 API";
+
+      function isRecording() {
+        return !!(mediaRecorder && mediaRecorder.state === "recording");
+      }
+
+      function computeVideoBitrate() {
+        if (config.exportRes === 720) return 4_500_000;
+        if (config.aspectRatio === "9:16") return 8_000_000;
+        return 6_000_000;
+      }
+
+      function startRecording() {
+        if (!window.MediaRecorder || !canvas.captureStream) {
+          showToast("当前浏览器不支持网页录制，请换用 Chrome / Edge / Safari");
+          return;
+        }
+        try {
+          ensureAudio();
+          applyCanvasLayout(false);
+          resetSim(true);
+
+          const videoStream = canvas.captureStream(config.exportFps);
+          const tracks = [...videoStream.getVideoTracks()];
+          if (mediaAudioDest && mediaAudioDest.stream) {
+            tracks.push(...mediaAudioDest.stream.getAudioTracks());
+          }
+          const combined = new MediaStream(tracks);
+
+          recordedChunks = [];
+          const options = { videoBitsPerSecond: computeVideoBitrate() };
+          if (chosenMime) options.mimeType = chosenMime;
+
+          try {
+            mediaRecorder = new MediaRecorder(combined, options);
+          } catch (_) {
+            mediaRecorder = new MediaRecorder(combined);
+          }
+
+          mediaRecorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data);
+          };
+
+          mediaRecorder.onstop = () => {
+            const finalMime = (mediaRecorder && mediaRecorder.mimeType) || chosenMime || `video/${chosenExt}`;
+            const ext = finalMime.includes("mp4") ? "mp4" : "webm";
+            lastBlob = new Blob(recordedChunks, { type: finalMime });
+            if (lastBlobUrl) URL.revokeObjectURL(lastBlobUrl);
+            lastBlobUrl = URL.createObjectURL(lastBlob);
+
+            const stamp = new Date()
+              .toISOString()
+              .replace(/[:T-]/g, "")
+              .slice(2, 14);
+            lastFilename = `ring-escape-${stamp}.${ext}`;
+            const dur = ((performance.now() - recStartMs) / 1000).toFixed(1);
+            const mb = (lastBlob.size / (1024 * 1024)).toFixed(2);
+
+            el("exportPreview").src = lastBlobUrl;
+            el("exportMeta").innerHTML =
+              `<strong>文件名：</strong>${lastFilename}<br>` +
+              `<strong>规格：</strong>${canvas.width}×${canvas.height} · ${config.exportFps}fps<br>` +
+              `<strong>格式：</strong>${finalMime}<br>` +
+              `<strong>体积 / 时长：</strong>${mb} MB · 约 ${dur} 秒`;
+
+            const shareBtn = el("btnShareVideo");
+            let canShare = false;
+            try {
+              const f = new File([lastBlob], lastFilename, { type: finalMime });
+              canShare = !!(navigator.canShare && navigator.canShare({ files: [f] }));
+            } catch (_) {}
+            shareBtn.style.display = canShare ? "inline-flex" : "none";
+
+            el("exportModal").classList.add("open");
+            recOverlay.classList.remove("show");
+            setRecordingLocks(false);
+            updateStatusUI();
+            triggerDownload();
+          };
+
+          mediaRecorder.start(250);
+          recStartMs = performance.now();
+          recOverlay.classList.add("show");
+          setRecordingLocks(true);
+          updateStatusUI();
+          showToast("已从头开始录制，满意后点“停止并导出”");
+        } catch (err) {
+          mediaRecorder = null;
+          recOverlay.classList.remove("show");
+          setRecordingLocks(false);
+          updateStatusUI();
+          showToast("录制启动失败，请刷新页面或更换浏览器重试");
+        }
+      }
+
+      function stopRecording() {
+        if (mediaRecorder && mediaRecorder.state === "recording") {
+          mediaRecorder.stop();
+        }
+      }
+
+      function triggerDownload() {
+        if (!lastBlobUrl) return;
+        const a = document.createElement("a");
+        a.href = lastBlobUrl;
+        a.download = lastFilename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showToast(`已尝试下载 ${lastFilename}（若未弹出请在弹窗内手动保存）`);
+      }
+
+      function markRhythmCustom() {
+        if (config.rhythmPreset !== "custom") {
+          config.rhythmPreset = "custom";
+          el("rhythmPreset").value = "custom";
+        }
+      }
+
+      function syncSeedPresetUI() {
+        const s = Number(config.seed);
+        el("seedPreset").value = SEED_PRESET_IDS.has(s) ? String(s) : "custom";
+      }
+
+      // Bindings: Controls <-> config
+      function bindUI() {
+        // Unlock audio on first pointer interaction
+        canvasWrap.addEventListener("pointerdown", () => {
+          ensureAudio();
+          showToast("声音已解锁");
+        }, { once: true });
+
+        el("btnUnlockAudio").addEventListener("click", () => {
+          ensureAudio();
+          triggerSound("escape", 0.9);
+          showToast("声音已开启");
+        });
+
+        el("btnPlayPause").addEventListener("click", () => {
+          ensureAudio();
+          running = !running;
+          updateStatusUI();
+        });
+
+        el("btnReset").addEventListener("click", () => {
+          ensureAudio();
+          resetSim(true);
+        });
+
+        el("btnRecord").addEventListener("click", startRecording);
+        el("btnStopRecord").addEventListener("click", stopRecording);
+
+        el("btnManualDownload").addEventListener("click", triggerDownload);
+        el("btnShareVideo").addEventListener("click", async () => {
+          if (!lastBlob) return;
+          try {
+            const file = new File([lastBlob], lastFilename, { type: lastBlob.type });
+            await navigator.share({ files: [file], title: lastFilename });
+          } catch (err) {
+            if (err && err.name !== "AbortError") {
+              showToast("当前环境不支持原生分享，请用系统浏览器下载");
+            }
+          }
+        });
+        el("btnCloseModal").addEventListener("click", () => {
+          el("exportModal").classList.remove("open");
+          el("exportPreview").pause();
+        });
+
+        // Keyboard shortcuts (Space: play/pause, R: reset)
+        window.addEventListener("keydown", (e) => {
+          const tag = document.activeElement?.tagName;
+          if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+          if (e.code === "Space") {
+            e.preventDefault();
+            ensureAudio();
+            running = !running;
+            updateStatusUI();
+          } else if (e.key === "r" || e.key === "R") {
+            if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+              ensureAudio();
+              resetSim(true);
+              showToast("已重置模拟");
+            }
+          }
+        });
+
+        // Format & Presets
+        el("aspectRatio").addEventListener("change", (e) => {
+          config.aspectRatio = e.target.value === "9:16" ? "9:16" : "1:1";
+          applyCanvasLayout(true);
+          showToast(`已切换画幅至 ${config.aspectRatio}（${canvas.width}×${canvas.height}）`);
+        });
+
+        el("exportRes").addEventListener("change", (e) => {
+          config.exportRes = Number(e.target.value) === 720 ? 720 : 1080;
+          applyCanvasLayout(true);
+          showToast(`画布已切换至 ${canvas.width}×${canvas.height}`);
+        });
+
+        el("exportFps").addEventListener("change", (e) => {
+          config.exportFps = Number(e.target.value) === 30 ? 30 : 60;
+        });
+
+        el("rhythmPreset").addEventListener("change", (e) => {
+          const key = e.target.value;
+          if (key === "custom" || !RHYTHM_PRESETS[key]) {
+            config.rhythmPreset = "custom";
+            return;
+          }
+          Object.assign(config, RHYTHM_PRESETS[key]);
+          config.rhythmPreset = key;
+          syncControlsFromConfig();
+          resetSim(true);
+          const label = e.target.options[e.target.selectedIndex].text.split("（")[0];
+          showToast(`已应用预设：${label}`);
+        });
+
+        el("seedPreset").addEventListener("change", (e) => {
+          const val = e.target.value;
+          if (val === "custom") return;
+          config.seed = Number(val);
+          el("seedInput").value = String(config.seed);
+          markRhythmCustom();
+          resetSim(true);
+          showToast(`已切换精选种子：Seed ${config.seed}`);
+        });
+
+        // Text & Colors
+        const textBind = [
+          ["txtLine1", "line1"],
+          ["txtLine2", "line2"],
+          ["txtHighlight", "highlight"],
+          ["colorHighlight", "highlightColor"],
+          ["txtCountTpl", "countTpl"],
+          ["colorBg", "bgColor"],
+          ["colorText", "textColor"],
+          ["colorRing", "ringColor"],
+        ];
+        textBind.forEach(([id, key]) => {
+          el(id).addEventListener("input", (e) => (config[key] = e.target.value));
+        });
+
+        // Sprite upload
+        el("inputSprites").addEventListener("change", (e) => {
+          const files = Array.from(e.target.files || []);
+          files.forEach((file) => {
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = () => {
+              renderSpriteList();
+              balls.forEach((b) => {
+                if (!b.sprite) b.sprite = spriteAssets[0];
+              });
+            };
+            img.src = url;
+            spriteAssets.push({ id: assetIdCounter++, img, url, name: file.name });
+          });
+          renderSpriteList();
+          e.target.value = "";
+          showToast(`已载入 ${files.length} 张贴图`);
+        });
+
+        el("btnClearSprites").addEventListener("click", () => {
+          spriteAssets.forEach((s) => URL.revokeObjectURL(s.url));
+          spriteAssets.length = 0;
+          balls.forEach((b) => (b.sprite = null));
+          renderSpriteList();
+          showToast("已恢复默认粉白圆球");
+        });
+
+        el("spritePickMode").addEventListener("change", (e) => (config.spritePickMode = e.target.value));
+        el("chkCircleClip").addEventListener("change", (e) => (config.circleClip = e.target.checked));
+
+        // Audio upload
+        el("inputAudio").addEventListener("change", async (e) => {
+          const ctxAudio = ensureAudio();
+          if (!ctxAudio) {
+            showToast("当前浏览器不支持 Web Audio 解码");
+            return;
+          }
+          const files = Array.from(e.target.files || []);
+          let ok = 0;
+          for (const file of files) {
+            try {
+              const ab = await file.arrayBuffer();
+              const buf = await ctxAudio.decodeAudioData(ab);
+              audioBuffers.push({ id: assetIdCounter++, buffer: buf, name: file.name });
+              ok++;
+            } catch (_) {}
+          }
+          renderAudioList();
+          e.target.value = "";
+          showToast(ok > 0 ? `已载入 ${ok} 个音频` : "音频解码失败，请检查格式");
+        });
+
+        el("btnClearAudio").addEventListener("click", () => {
+          audioBuffers.length = 0;
+          renderAudioList();
+          showToast("已恢复内置合成音效");
+        });
+
+        el("btnTestSound").addEventListener("click", () => {
+          ensureAudio();
+          triggerSound("wall", 0.9);
+        });
+
+        // Behavior & end rules
+        el("motionMode").addEventListener("change", (e) => {
+          config.motionMode = e.target.value;
+          if (config.motionMode === "upright" || config.motionMode === "squash") {
+            balls.forEach((b) => { b.angle = 0; b.angVel = 0; });
+          }
+        });
+        el("endMode").addEventListener("change", (e) => {
+          config.endMode = e.target.value;
+          markRhythmCustom();
+        });
+        el("countThreshold").addEventListener("change", (e) => {
+          config.countThreshold = Math.max(5, Number(e.target.value) || 49);
+          markRhythmCustom();
+        });
+        el("timeThreshold").addEventListener("change", (e) => {
+          config.timeThreshold = Math.max(3, Number(e.target.value) || 12.5);
+          markRhythmCustom();
+        });
+        el("safetyMax").addEventListener("change", (e) => {
+          config.safetyMax = Math.max(20, Math.min(250, Number(e.target.value) || 120));
+          markRhythmCustom();
+        });
+        el("spawnCount").addEventListener("change", (e) => {
+          config.spawnCount = Math.max(1, Math.min(6, Number(e.target.value) || 2));
+          markRhythmCustom();
+        });
+        el("chkTrail").addEventListener("change", (e) => (config.trail = e.target.checked));
+        el("chkStars").addEventListener("change", (e) => (config.stars = e.target.checked));
+        el("chkOuterCollision").addEventListener("change", (e) => {
+          config.outerRingCollision = e.target.checked;
+        });
+
+        // Audio settings
+        el("audioChaos").addEventListener("change", (e) => {
+          config.audioChaos = e.target.value;
+          markRhythmCustom();
+        });
+        el("rngCooldown").addEventListener("input", (e) => {
+          config.cooldownMs = Number(e.target.value);
+          el("valCooldown").textContent = `${config.cooldownMs} ms`;
+          markRhythmCustom();
+        });
+        el("rngPolyphony").addEventListener("input", (e) => {
+          config.polyphony = Number(e.target.value);
+          el("valPolyphony").textContent = String(config.polyphony);
+        });
+        el("rngVolume").addEventListener("input", (e) => {
+          const v = Number(e.target.value);
+          config.volume = v / 100;
+          el("valVolume").textContent = `${v}%`;
+          if (masterGain) masterGain.gain.value = config.volume;
+        });
+        el("chkLimiter").addEventListener("change", (e) => {
+          config.limiter = e.target.checked;
+          reconnectAudioGraph();
+        });
+        el("chkPitchJitter").addEventListener("change", (e) => (config.pitchJitter = e.target.checked));
+
+        // Physics & Seed
+        el("seedInput").addEventListener("change", (e) => {
+          config.seed = Number(e.target.value) || 0;
+          syncSeedPresetUI();
+          markRhythmCustom();
+          resetSim(true);
+        });
+        el("btnRandSeed").addEventListener("click", () => {
+          config.seed = Math.floor(Math.random() * 99999);
+          el("seedInput").value = String(config.seed);
+          syncSeedPresetUI();
+          markRhythmCustom();
+          resetSim(true);
+          showToast(`已切换种子：${config.seed}`);
+        });
+
+        const rangeBindings = [
+          ["rngGravity", "valGravity", "gravity", (v) => String(v)],
+          ["rngBounce", "valBounce", "bounce", (v) => Number(v).toFixed(2)],
+          ["rngRingSpeed", "valRingSpeed", "ringSpeedDeg", (v) => `${v}°/s`],
+          ["rngGapAngle", "valGapAngle", "gapAngleDeg", (v) => `${v}°`],
+          ["rngInitGap", "valInitGap", "initGapDeg", (v) => `${v}°`],
+          ["rngSpriteSize", "valSpriteSize", "spriteRadius", (v) => String(v)],
+          ["rngRingWidth", "valRingWidth", "ringWidth", (v) => String(v)],
+        ];
+        rangeBindings.forEach(([id, labelId, key, fmt]) => {
+          el(id).addEventListener("input", (e) => {
+            const val = Number(e.target.value);
+            config[key] = val;
+            el(labelId).textContent = fmt(val);
+            if (key === "initGapDeg" && simTime < 0.2) {
+              gapCenter = (val * Math.PI) / 180;
+            }
+            markRhythmCustom();
+          });
+        });
+
+        // JSON config export / import (backward-compatible with older configs)
+        el("btnExportJson").addEventListener("click", () => {
+          const blob = new Blob([JSON.stringify(config, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `ring-escape-config-seed${config.seed}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast("已导出参数 JSON");
+        });
+
+        el("inputImportJson").addEventListener("change", async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          try {
+            const parsed = JSON.parse(await file.text());
+            if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+              throw new Error("Invalid object");
+            }
+            Object.assign(config, DEFAULT_CONFIG, parsed);
+            // Normalize new fields for legacy JSON compatibility
+            config.aspectRatio = config.aspectRatio === "9:16" ? "9:16" : "1:1";
+            config.exportRes = Number(config.exportRes) === 720 ? 720 : 1080;
+            config.exportFps = Number(config.exportFps) === 30 ? 30 : 60;
+            config.outerRingCollision =
+              typeof parsed.outerRingCollision === "boolean" ? parsed.outerRingCollision : true;
+            config.bgColor = typeof config.bgColor === "string" && config.bgColor ? config.bgColor : "#ffffff";
+            config.textColor = typeof config.textColor === "string" && config.textColor ? config.textColor : "#111111";
+            config.ringColor = typeof config.ringColor === "string" && config.ringColor ? config.ringColor : "#111111";
+            if (!RHYTHM_PRESETS[config.rhythmPreset]) config.rhythmPreset = "custom";
+
+            syncControlsFromConfig();
+            applyCanvasLayout(false);
+            resetSim(true);
+            showToast("已导入参数配置");
+          } catch (_) {
+            showToast("JSON 格式错误，导入失败");
+          }
+          e.target.value = "";
+        });
+      }
+
+      function syncControlsFromConfig() {
+        el("aspectRatio").value = config.aspectRatio;
+        el("exportRes").value = String(config.exportRes);
+        el("exportFps").value = String(config.exportFps);
+        el("rhythmPreset").value = RHYTHM_PRESETS[config.rhythmPreset] ? config.rhythmPreset : "custom";
+        syncSeedPresetUI();
+
+        el("txtLine1").value = config.line1;
+        el("txtLine2").value = config.line2;
+        el("txtHighlight").value = config.highlight;
+        el("colorHighlight").value = config.highlightColor;
+        el("txtCountTpl").value = config.countTpl;
+        el("colorBg").value = config.bgColor;
+        el("colorText").value = config.textColor;
+        el("colorRing").value = config.ringColor;
+
+        el("spritePickMode").value = config.spritePickMode;
+        el("chkCircleClip").checked = !!config.circleClip;
+        el("motionMode").value = config.motionMode;
+        el("endMode").value = config.endMode;
+        el("countThreshold").value = config.countThreshold;
+        el("timeThreshold").value = config.timeThreshold;
+        el("safetyMax").value = config.safetyMax;
+        el("spawnCount").value = config.spawnCount;
+        el("chkTrail").checked = !!config.trail;
+        el("chkStars").checked = !!config.stars;
+        el("chkOuterCollision").checked = !!config.outerRingCollision;
+
+        el("audioChaos").value = config.audioChaos;
+        el("rngCooldown").value = config.cooldownMs;
+        el("valCooldown").textContent = `${config.cooldownMs} ms`;
+        el("rngPolyphony").value = config.polyphony;
+        el("valPolyphony").textContent = String(config.polyphony);
+        el("rngVolume").value = Math.round(config.volume * 100);
+        el("valVolume").textContent = `${Math.round(config.volume * 100)}%`;
+        el("chkLimiter").checked = !!config.limiter;
+        el("chkPitchJitter").checked = !!config.pitchJitter;
+
+        el("seedInput").value = config.seed;
+        el("rngGravity").value = config.gravity;
+        el("valGravity").textContent = String(config.gravity);
+        el("rngBounce").value = config.bounce;
+        el("valBounce").textContent = Number(config.bounce).toFixed(2);
+        el("rngRingSpeed").value = config.ringSpeedDeg;
+        el("valRingSpeed").textContent = `${config.ringSpeedDeg}°/s`;
+        el("rngGapAngle").value = config.gapAngleDeg;
+        el("valGapAngle").textContent = `${config.gapAngleDeg}°`;
+        el("rngInitGap").value = config.initGapDeg;
+        el("valInitGap").textContent = `${config.initGapDeg}°`;
+        el("rngSpriteSize").value = config.spriteRadius;
+        el("valSpriteSize").textContent = String(config.spriteRadius);
+        el("rngRingWidth").value = config.ringWidth;
+        el("valRingWidth").textContent = String(config.ringWidth);
+
+        reconnectAudioGraph();
+      }
+
+      function renderSpriteList() {
+        const list = el("spriteList");
+        list.innerHTML = "";
+        el("spriteCountLabel").textContent =
+          spriteAssets.length === 0 ? "默认粉白圆球" : `已载入 ${spriteAssets.length} 张`;
+        spriteAssets.forEach((s, idx) => {
+          const chip = document.createElement("div");
+          chip.className = "thumb-chip";
+          chip.title = s.name;
+          const img = document.createElement("img");
+          img.src = s.url;
+          const rm = document.createElement("button");
+          rm.className = "rm";
+          rm.type = "button";
+          rm.textContent = "×";
+          rm.onclick = () => {
+            URL.revokeObjectURL(s.url);
+            spriteAssets.splice(idx, 1);
+            balls.forEach((b) => {
+              if (b.sprite && b.sprite.id === s.id) {
+                b.sprite = spriteAssets.length ? spriteAssets[0] : null;
+              }
+            });
+            renderSpriteList();
+          };
+          chip.appendChild(img);
+          chip.appendChild(rm);
+          list.appendChild(chip);
+        });
+      }
+
+      function renderAudioList() {
+        const list = el("audioList");
+        list.innerHTML = "";
+        el("audioCountLabel").textContent =
+          audioBuffers.length === 0 ? "内置合成音" : `已载入 ${audioBuffers.length} 个`;
+        audioBuffers.forEach((a, idx) => {
+          const chip = document.createElement("div");
+          chip.className = "audio-chip";
+          const span = document.createElement("span");
+          span.textContent = a.name;
+          span.title = a.name;
+          const rm = document.createElement("button");
+          rm.type = "button";
+          rm.textContent = "×";
+          rm.onclick = () => {
+            audioBuffers.splice(idx, 1);
+            renderAudioList();
+          };
+          chip.appendChild(span);
+          chip.appendChild(rm);
+          list.appendChild(chip);
+        });
+      }
+
+      // Initialize
+      bindUI();
+      syncControlsFromConfig();
+      applyCanvasLayout(false);
+      resetSim(true);
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
