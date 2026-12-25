@@ -731,6 +731,70 @@
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+
+    /* Drag & Drop Zones */
+    .drop-zone {
+      border: 1.5px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 8px;
+      background: #fafbfc;
+      transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .drop-zone.drag-over {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 3px rgba(230, 0, 18, 0.1);
+    }
+
+    .drop-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .global-drop-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.52);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 1500;
+      pointer-events: none;
+    }
+
+    .global-drop-overlay.show {
+      display: flex;
+    }
+
+    .global-drop-card {
+      background: rgba(255, 255, 255, 0.96);
+      border: 2.5px dashed var(--accent);
+      border-radius: 20px;
+      padding: 28px 36px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+      max-width: 460px;
+    }
+
+    .global-drop-card h3 {
+      margin: 0 0 6px;
+      font-size: 18px;
+      color: var(--text);
+    }
+
+    .global-drop-card p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
   </style>
 </head>
 <body>
@@ -895,14 +959,17 @@
         <div class="section-body">
           <div class="field">
             <label>角色贴图 <span class="val" id="spriteCountLabel">默认粉白圆球</span></label>
-            <div class="btn-group">
-              <label class="file-btn btn-sm">
-                ＋ 上传贴图（可多选）
-                <input type="file" id="inputSprites" accept="image/*" multiple />
-              </label>
-              <button type="button" id="btnClearSprites" class="btn-sm">恢复默认圆球</button>
+            <div class="drop-zone" id="dropSprites">
+              <div class="btn-group">
+                <label class="file-btn btn-sm">
+                  ＋ 选择贴图（可多选）
+                  <input type="file" id="inputSprites" accept="image/*" multiple />
+                </label>
+                <button type="button" id="btnClearSprites" class="btn-sm">恢复默认圆球</button>
+              </div>
+              <div class="drop-hint">可直接将图片或文件夹拖入此处（支持 PNG / JPG / WebP / GIF）</div>
+              <div id="spriteList" class="asset-list"></div>
             </div>
-            <div id="spriteList" class="asset-list"></div>
           </div>
 
           <div class="field-row">
@@ -926,14 +993,17 @@
 
           <div class="field">
             <label>入场音频（开场独立语音） <span class="val" id="introAudioLabel">未设置</span></label>
-            <div class="btn-group">
-              <label class="file-btn btn-sm">
-                ＋ 上传入场音频
-                <input type="file" id="inputIntroAudio" accept="audio/*" />
-              </label>
-              <button type="button" id="btnClearIntroAudio" class="btn-sm">清除</button>
+            <div class="drop-zone" id="dropIntroAudio">
+              <div class="btn-group">
+                <label class="file-btn btn-sm">
+                  ＋ 选择入场音频
+                  <input type="file" id="inputIntroAudio" accept="audio/*" />
+                </label>
+                <button type="button" id="btnClearIntroAudio" class="btn-sm">清除</button>
+              </div>
+              <div class="drop-hint">可直接拖入 1 条音频文件（WAV / MP3 / OGG / M4A）</div>
+              <div id="introAudioInfo" class="asset-list"></div>
             </div>
-            <div id="introAudioInfo" class="asset-list"></div>
           </div>
 
           <div class="field">
@@ -949,15 +1019,18 @@
 
           <div class="field">
             <label>碰撞/逃离音频池 <span class="val" id="audioCountLabel">内置合成音</span></label>
-            <div class="btn-group">
-              <label class="file-btn btn-sm">
-                ＋ 批量上传音频
-                <input type="file" id="inputAudio" accept="audio/*" multiple />
-              </label>
-              <button type="button" id="btnClearAudio" class="btn-sm">恢复合成音效</button>
-              <button type="button" id="btnTestSound" class="btn-sm">试听</button>
+            <div class="drop-zone" id="dropAudio">
+              <div class="btn-group">
+                <label class="file-btn btn-sm">
+                  ＋ 批量选择音频
+                  <input type="file" id="inputAudio" accept="audio/*" multiple />
+                </label>
+                <button type="button" id="btnClearAudio" class="btn-sm">恢复合成音效</button>
+                <button type="button" id="btnTestSound" class="btn-sm">试听</button>
+              </div>
+              <div class="drop-hint">可直接拖入多条音频或整个音频文件夹</div>
+              <div id="audioList" class="asset-list"></div>
             </div>
-            <div id="audioList" class="asset-list"></div>
           </div>
         </div>
       </details>
@@ -1076,14 +1149,17 @@
           </div>
           <div class="field">
             <label>自定义微粒图片 <span class="val" id="particleSpriteLabel">未导入</span></label>
-            <div class="btn-group">
-              <label class="file-btn btn-sm">
-                ＋ 导入微粒图（可多选）
-                <input type="file" id="inputParticleSprites" accept="image/*" multiple />
-              </label>
-              <button type="button" id="btnClearParticleSprites" class="btn-sm">清空微粒图</button>
+            <div class="drop-zone" id="dropParticleSprites">
+              <div class="btn-group">
+                <label class="file-btn btn-sm">
+                  ＋ 选择微粒图（可多选）
+                  <input type="file" id="inputParticleSprites" accept="image/*" multiple />
+                </label>
+                <button type="button" id="btnClearParticleSprites" class="btn-sm">清空微粒图</button>
+              </div>
+              <div class="drop-hint">可直接拖入微粒图片或文件夹（自动切换为自定义微粒）</div>
+              <div id="particleSpriteList" class="asset-list"></div>
             </div>
-            <div id="particleSpriteList" class="asset-list"></div>
           </div>
         </div>
       </details>
@@ -1196,12 +1272,15 @@
       <details class="section">
         <summary>参数配置（JSON 导入/导出）</summary>
         <div class="section-body">
-          <div class="json-row">
-            <button type="button" id="btnExportJson" class="btn-sm">导出参数 JSON</button>
-            <label class="file-btn btn-sm">
-              导入参数 JSON
-              <input type="file" id="inputImportJson" accept=".json,application/json" />
-            </label>
+          <div class="drop-zone" id="dropJson">
+            <div class="json-row">
+              <button type="button" id="btnExportJson" class="btn-sm">导出参数 JSON</button>
+              <label class="file-btn btn-sm">
+                导入参数 JSON
+                <input type="file" id="inputImportJson" accept=".json,application/json" />
+              </label>
+            </div>
+            <div class="drop-hint">可直接将 .json 配置文件拖入此处导入</div>
           </div>
           <div class="sub-note">
             可将调好的画幅、文案、配色、节奏与物理参数保存为本地 JSON 文件，方便下次快速恢复或分享给别人复用；兼容导入旧版导出的配置。
@@ -1226,6 +1305,13 @@
         <span class="spacer"></span>
         <button id="btnCloseModal">关闭</button>
       </div>
+    </div>
+  </div>
+
+  <div id="globalDropOverlay" class="global-drop-overlay" aria-hidden="true">
+    <div class="global-drop-card">
+      <h3>松开鼠标即可导入素材</h3>
+      <p>自动识别：图片 → 角色贴图 · 音频 → 碰撞音频池 · JSON → 参数配置<br />也可以精准拖到右侧对应的贴图 / 入场音频 / 微粒虚线框内</p>
     </div>
   </div>
 
@@ -3246,10 +3332,18 @@
           el(id).addEventListener("input", (e) => (config[key] = e.target.value));
         });
 
-        // Sprite upload
-        el("inputSprites").addEventListener("change", (e) => {
-          const files = Array.from(e.target.files || []);
-          files.forEach((file) => {
+        // Shared asset import helpers (used by both file pickers and drag-and-drop)
+        const IMG_EXT_RE = /\.(png|jpe?g|webp|gif|bmp|svg|avif)$/i;
+        const AUD_EXT_RE = /\.(wav|mp3|ogg|oga|m4a|aac|flac|webm|opus)$/i;
+        const JSON_EXT_RE = /\.json$/i;
+        const isImageFile = (f) => (f.type && f.type.startsWith("image/")) || IMG_EXT_RE.test(f.name || "");
+        const isAudioFile = (f) => (f.type && f.type.startsWith("audio/")) || AUD_EXT_RE.test(f.name || "");
+        const isJsonFile = (f) => f.type === "application/json" || JSON_EXT_RE.test(f.name || "");
+
+        function importSpriteFiles(files) {
+          const valid = Array.from(files || []).filter(isImageFile);
+          if (valid.length === 0) return 0;
+          valid.forEach((file) => {
             const url = URL.createObjectURL(file);
             const img = new Image();
             img.onload = () => {
@@ -3262,30 +3356,36 @@
             spriteAssets.push({ id: assetIdCounter++, img, url, name: file.name });
           });
           renderSpriteList();
-          e.target.value = "";
-          showToast(`已载入 ${files.length} 张贴图`);
-        });
+          showToast(`已载入 ${valid.length} 张角色贴图`);
+          return valid.length;
+        }
 
-        el("btnClearSprites").addEventListener("click", () => {
-          spriteAssets.forEach((s) => URL.revokeObjectURL(s.url));
-          spriteAssets.length = 0;
-          balls.forEach((b) => (b.sprite = null));
-          renderSpriteList();
-          showToast("已恢复默认粉白圆球");
-        });
+        function importParticleSpriteFiles(files) {
+          const valid = Array.from(files || []).filter(isImageFile);
+          if (valid.length === 0) return 0;
+          valid.forEach((file) => {
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = () => renderParticleSpriteList();
+            img.src = url;
+            particleSprites.push({ id: assetIdCounter++, img, url, name: file.name });
+          });
+          config.particlePreset = "custom";
+          el("particlePreset").value = "custom";
+          renderParticleSpriteList();
+          showToast(`已导入 ${valid.length} 张微粒图，已自动切换为自定义微粒`);
+          return valid.length;
+        }
 
-        el("spritePickMode").addEventListener("change", (e) => (config.spritePickMode = e.target.value));
-        el("chkCircleClip").addEventListener("change", (e) => (config.circleClip = e.target.checked));
-
-        // Intro audio upload
-        el("inputIntroAudio").addEventListener("change", async (e) => {
-          const file = e.target.files?.[0];
-          e.target.value = "";
-          if (!file) return;
+        async function importIntroAudioFile(file) {
+          if (!file || !isAudioFile(file)) {
+            showToast("请拖入音频文件（WAV / MP3 / OGG / M4A）");
+            return false;
+          }
           const ctxAudio = getOrCreateAudioContext();
           if (!ctxAudio) {
             showToast("当前浏览器不支持 Web Audio 解码");
-            return;
+            return false;
           }
           try {
             const rawBuf = await decodeAudioFile(ctxAudio, file);
@@ -3301,33 +3401,24 @@
             renderIntroAudioInfo();
             if (ctxAudio.state !== "running") unlockAudio();
             showToast(`已载入入场音频：${file.name}`);
+            return true;
           } catch (_) {
             showToast(`入场音频解码失败（${file.name}），建议转为 WAV/MP3`);
+            return false;
           }
-        });
+        }
 
-        el("btnClearIntroAudio").addEventListener("click", () => {
-          introAudioEntry = null;
-          introExclusiveUntilMs = 0;
-          renderIntroAudioInfo();
-          showToast("已清除入场音频");
-        });
-
-        el("introAudioMode").addEventListener("change", (e) => {
-          config.introAudioMode = e.target.value;
-        });
-
-        // Audio upload
-        el("inputAudio").addEventListener("change", async (e) => {
+        async function importAudioFiles(files) {
+          const valid = Array.from(files || []).filter(isAudioFile);
+          if (valid.length === 0) return 0;
           const ctxAudio = getOrCreateAudioContext();
           if (!ctxAudio) {
             showToast("当前浏览器不支持 Web Audio 解码");
-            return;
+            return 0;
           }
-          const files = Array.from(e.target.files || []);
           let ok = 0;
           const failed = [];
-          for (const file of files) {
+          for (const file of valid) {
             try {
               const rawBuf = await decodeAudioFile(ctxAudio, file);
               const processed = processAudioBuffer(ctxAudio, rawBuf);
@@ -3345,7 +3436,6 @@
             }
           }
           renderAudioList();
-          e.target.value = "";
           if (ctxAudio.state !== "running") {
             unlockAudio();
           } else {
@@ -3358,6 +3448,258 @@
           } else if (ok > 0) {
             showToast(`已载入 ${ok} 个音频（${audioCtx.state === "running" ? "已就绪" : "请点「开启声音」解锁"}）`);
           }
+          return ok;
+        }
+
+        async function importJsonFile(file) {
+          if (!file) return false;
+          try {
+            const parsed = JSON.parse(await file.text());
+            if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+              throw new Error("Invalid object");
+            }
+            Object.assign(config, DEFAULT_CONFIG, parsed);
+            // Normalize new fields for legacy JSON compatibility
+            config.aspectRatio = config.aspectRatio === "9:16" ? "9:16" : "1:1";
+            const rVal = Number(config.exportRes);
+            config.exportRes = rVal === 720 ? 720 : rVal === 1440 ? 1440 : 1080;
+            const fpsList = [30, 60, 90, 120, 144, 165, 240];
+            config.exportFps = fpsList.includes(Number(config.exportFps)) ? Number(config.exportFps) : 60;
+            config.outerRingCollision =
+              typeof parsed.outerRingCollision === "boolean" ? parsed.outerRingCollision : true;
+            config.pauseOnReset =
+              typeof parsed.pauseOnReset === "boolean" ? parsed.pauseOnReset : true;
+            config.bgColor = typeof config.bgColor === "string" && config.bgColor ? config.bgColor : "#ffffff";
+            config.textColor = typeof config.textColor === "string" && config.textColor ? config.textColor : "#111111";
+            config.ringColor = typeof config.ringColor === "string" && config.ringColor ? config.ringColor : "#111111";
+            config.trailColor = typeof config.trailColor === "string" && config.trailColor ? config.trailColor : "#ffa5c2";
+            config.particleColor = typeof config.particleColor === "string" && config.particleColor ? config.particleColor : "#ff9bb8";
+            config.trailPreset = ["soft_glow", "solid_ribbon", "rainbow", "ghost", "sparkle_dots"].includes(config.trailPreset)
+              ? config.trailPreset
+              : "soft_glow";
+            config.trailLen = Math.max(4, Math.min(28, Number(config.trailLen) || 10));
+            config.particlePreset = ["star4", "star5", "heart", "circle", "confetti", "petal", "custom"].includes(config.particlePreset)
+              ? config.particlePreset
+              : "star4";
+            config.particleCount = Math.max(3, Math.min(24, Number(config.particleCount) || 8));
+            config.audioAutoTrim = typeof parsed.audioAutoTrim === "boolean" ? parsed.audioAutoTrim : true;
+            config.audioAutoNorm = typeof parsed.audioAutoNorm === "boolean" ? parsed.audioAutoNorm : true;
+            config.audioPickMode = ["random_no_repeat", "random", "cycle"].includes(config.audioPickMode)
+              ? config.audioPickMode
+              : "random_no_repeat";
+            config.audioOverflowMode = ["drop_new", "steal_oldest"].includes(config.audioOverflowMode)
+              ? config.audioOverflowMode
+              : "drop_new";
+            config.introAudioMode = ["on_start", "first_hit", "start_exclusive"].includes(config.introAudioMode)
+              ? config.introAudioMode
+              : "on_start";
+            config.audioMaxDur = Number(config.audioMaxDur) || 0;
+            if (!RHYTHM_PRESETS[config.rhythmPreset]) config.rhythmPreset = "custom";
+
+            syncControlsFromConfig();
+            reprocessAllAudioBuffers();
+            applyCanvasLayout(false);
+            resetSim(!config.pauseOnReset);
+            showToast("已导入参数配置");
+            return true;
+          } catch (_) {
+            showToast("JSON 格式错误，导入失败");
+            return false;
+          }
+        }
+
+        // Recursively collect files from DataTransfer (supports dropping entire folders)
+        async function extractDroppedFiles(dt) {
+          if (!dt) return [];
+          const items = dt.items ? Array.from(dt.items) : [];
+          const entries = items
+            .map((it) => (typeof it.webkitGetAsEntry === "function" ? it.webkitGetAsEntry() : null))
+            .filter(Boolean);
+          if (entries.length === 0) {
+            return Array.from(dt.files || []);
+          }
+          const results = [];
+          async function readEntry(entry) {
+            if (entry.isFile) {
+              await new Promise((resolve) => {
+                entry.file(
+                  (f) => {
+                    results.push(f);
+                    resolve();
+                  },
+                  () => resolve()
+                );
+              });
+            } else if (entry.isDirectory) {
+              const reader = entry.createReader();
+              await new Promise((resolve) => {
+                const readBatch = () => {
+                  reader.readEntries(
+                    async (batch) => {
+                      if (!batch || batch.length === 0) {
+                        resolve();
+                        return;
+                      }
+                      for (const child of batch) await readEntry(child);
+                      readBatch();
+                    },
+                    () => resolve()
+                  );
+                };
+                readBatch();
+              });
+            }
+          }
+          for (const e of entries) await readEntry(e);
+          results.sort((a, b) => a.name.localeCompare(b.name, "zh-CN", { numeric: true }));
+          return results;
+        }
+
+        // Bind dedicated drop zones
+        function setupDropZone(zoneId, onFiles) {
+          const zone = el(zoneId);
+          if (!zone) return;
+          let depth = 0;
+          zone.addEventListener("dragenter", (e) => {
+            if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes("Files")) return;
+            e.preventDefault();
+            e.stopPropagation();
+            depth++;
+            zone.classList.add("drag-over");
+            globalOverlay.classList.remove("show");
+          });
+          zone.addEventListener("dragover", (e) => {
+            if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes("Files")) return;
+            e.preventDefault();
+            e.stopPropagation();
+            e.dataTransfer.dropEffect = "copy";
+            zone.classList.add("drag-over");
+            globalOverlay.classList.remove("show");
+          });
+          zone.addEventListener("dragleave", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            depth = Math.max(0, depth - 1);
+            if (depth === 0) zone.classList.remove("drag-over");
+          });
+          zone.addEventListener("drop", async (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            depth = 0;
+            globalDragDepth = 0;
+            zone.classList.remove("drag-over");
+            globalOverlay.classList.remove("show");
+            const files = await extractDroppedFiles(e.dataTransfer);
+            if (files.length > 0) await onFiles(files);
+          });
+        }
+
+        const globalOverlay = el("globalDropOverlay");
+        let globalDragDepth = 0;
+
+        setupDropZone("dropSprites", async (files) => {
+          const n = importSpriteFiles(files);
+          if (n === 0) showToast("未检测到可导入的图片文件");
+        });
+        setupDropZone("dropIntroAudio", async (files) => {
+          const firstAud = files.find(isAudioFile);
+          if (!firstAud) showToast("未检测到音频文件");
+          else await importIntroAudioFile(firstAud);
+        });
+        setupDropZone("dropAudio", async (files) => {
+          const n = await importAudioFiles(files);
+          if (n === 0) showToast("未检测到可导入的音频文件");
+        });
+        setupDropZone("dropParticleSprites", async (files) => {
+          const n = importParticleSpriteFiles(files);
+          if (n === 0) showToast("未检测到可导入的微粒图片");
+        });
+        setupDropZone("dropJson", async (files) => {
+          const j = files.find(isJsonFile);
+          if (!j) showToast("请拖入 .json 配置文件");
+          else await importJsonFile(j);
+        });
+
+        // Global fallback drag-and-drop (anywhere on canvas or page auto-classifies files)
+        const hasFiles = (e) => !!e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files");
+        window.addEventListener("dragenter", (e) => {
+          if (!hasFiles(e)) return;
+          e.preventDefault();
+          globalDragDepth++;
+          globalOverlay.classList.add("show");
+        });
+        window.addEventListener("dragover", (e) => {
+          if (!hasFiles(e)) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "copy";
+        });
+        window.addEventListener("dragleave", (e) => {
+          if (!hasFiles(e)) return;
+          globalDragDepth = Math.max(0, globalDragDepth - 1);
+          if (globalDragDepth === 0) globalOverlay.classList.remove("show");
+        });
+        window.addEventListener("drop", async (e) => {
+          if (!hasFiles(e)) return;
+          e.preventDefault();
+          globalDragDepth = 0;
+          globalOverlay.classList.remove("show");
+          document.querySelectorAll(".drop-zone.drag-over").forEach((z) => z.classList.remove("drag-over"));
+          const files = await extractDroppedFiles(e.dataTransfer);
+          if (files.length === 0) return;
+          const imgs = files.filter(isImageFile);
+          const auds = files.filter(isAudioFile);
+          const jsons = files.filter(isJsonFile);
+          const parts = [];
+          if (imgs.length > 0) parts.push(`贴图 ${importSpriteFiles(imgs)} 张`);
+          if (auds.length > 0) parts.push(`音频 ${await importAudioFiles(auds)} 个`);
+          if (jsons.length > 0 && (await importJsonFile(jsons[0]))) parts.push("参数 JSON");
+          if (parts.length > 0) {
+            showToast(`已自动导入：${parts.join(" · ")}`);
+          } else {
+            showToast("未识别到支持的素材（图片 / 音频 / JSON）");
+          }
+        });
+
+        // Sprite upload
+        el("inputSprites").addEventListener("change", (e) => {
+          importSpriteFiles(e.target.files);
+          e.target.value = "";
+        });
+
+        el("btnClearSprites").addEventListener("click", () => {
+          spriteAssets.forEach((s) => URL.revokeObjectURL(s.url));
+          spriteAssets.length = 0;
+          balls.forEach((b) => (b.sprite = null));
+          renderSpriteList();
+          showToast("已恢复默认粉白圆球");
+        });
+
+        el("spritePickMode").addEventListener("change", (e) => (config.spritePickMode = e.target.value));
+        el("chkCircleClip").addEventListener("change", (e) => (config.circleClip = e.target.checked));
+
+        // Intro audio upload
+        el("inputIntroAudio").addEventListener("change", async (e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) await importIntroAudioFile(file);
+        });
+
+        el("btnClearIntroAudio").addEventListener("click", () => {
+          introAudioEntry = null;
+          introExclusiveUntilMs = 0;
+          renderIntroAudioInfo();
+          showToast("已清除入场音频");
+        });
+
+        el("introAudioMode").addEventListener("change", (e) => {
+          config.introAudioMode = e.target.value;
+        });
+
+        // Audio upload
+        el("inputAudio").addEventListener("change", async (e) => {
+          const files = Array.from(e.target.files || []);
+          e.target.value = "";
+          await importAudioFiles(files);
         });
 
         el("btnClearAudio").addEventListener("click", () => {
@@ -3424,20 +3766,7 @@
           el("valParticleCount").textContent = String(config.particleCount);
         });
         el("inputParticleSprites").addEventListener("change", (e) => {
-          const files = Array.from(e.target.files || []);
-          files.forEach((file) => {
-            const url = URL.createObjectURL(file);
-            const img = new Image();
-            img.onload = () => renderParticleSpriteList();
-            img.src = url;
-            particleSprites.push({ id: assetIdCounter++, img, url, name: file.name });
-          });
-          if (files.length > 0) {
-            config.particlePreset = "custom";
-            el("particlePreset").value = "custom";
-            showToast(`已导入 ${files.length} 张微粒图，已自动切换为自定义微粒`);
-          }
-          renderParticleSpriteList();
+          importParticleSpriteFiles(e.target.files);
           e.target.value = "";
         });
         el("btnClearParticleSprites").addEventListener("click", () => {
@@ -3555,59 +3884,8 @@
 
         el("inputImportJson").addEventListener("change", async (e) => {
           const file = e.target.files?.[0];
-          if (!file) return;
-          try {
-            const parsed = JSON.parse(await file.text());
-            if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-              throw new Error("Invalid object");
-            }
-            Object.assign(config, DEFAULT_CONFIG, parsed);
-            // Normalize new fields for legacy JSON compatibility
-            config.aspectRatio = config.aspectRatio === "9:16" ? "9:16" : "1:1";
-            const rVal = Number(config.exportRes);
-            config.exportRes = rVal === 720 ? 720 : rVal === 1440 ? 1440 : 1080;
-            const fpsList = [30, 60, 90, 120, 144, 165, 240];
-            config.exportFps = fpsList.includes(Number(config.exportFps)) ? Number(config.exportFps) : 60;
-            config.outerRingCollision =
-              typeof parsed.outerRingCollision === "boolean" ? parsed.outerRingCollision : true;
-            config.pauseOnReset =
-              typeof parsed.pauseOnReset === "boolean" ? parsed.pauseOnReset : true;
-            config.bgColor = typeof config.bgColor === "string" && config.bgColor ? config.bgColor : "#ffffff";
-            config.textColor = typeof config.textColor === "string" && config.textColor ? config.textColor : "#111111";
-            config.ringColor = typeof config.ringColor === "string" && config.ringColor ? config.ringColor : "#111111";
-            config.trailColor = typeof config.trailColor === "string" && config.trailColor ? config.trailColor : "#ffa5c2";
-            config.particleColor = typeof config.particleColor === "string" && config.particleColor ? config.particleColor : "#ff9bb8";
-            config.trailPreset = ["soft_glow", "solid_ribbon", "rainbow", "ghost", "sparkle_dots"].includes(config.trailPreset)
-              ? config.trailPreset
-              : "soft_glow";
-            config.trailLen = Math.max(4, Math.min(28, Number(config.trailLen) || 10));
-            config.particlePreset = ["star4", "star5", "heart", "circle", "confetti", "petal", "custom"].includes(config.particlePreset)
-              ? config.particlePreset
-              : "star4";
-            config.particleCount = Math.max(3, Math.min(24, Number(config.particleCount) || 8));
-            config.audioAutoTrim = typeof parsed.audioAutoTrim === "boolean" ? parsed.audioAutoTrim : true;
-            config.audioAutoNorm = typeof parsed.audioAutoNorm === "boolean" ? parsed.audioAutoNorm : true;
-            config.audioPickMode = ["random_no_repeat", "random", "cycle"].includes(config.audioPickMode)
-              ? config.audioPickMode
-              : "random_no_repeat";
-            config.audioOverflowMode = ["drop_new", "steal_oldest"].includes(config.audioOverflowMode)
-              ? config.audioOverflowMode
-              : "drop_new";
-            config.introAudioMode = ["on_start", "first_hit", "start_exclusive"].includes(config.introAudioMode)
-              ? config.introAudioMode
-              : "on_start";
-            config.audioMaxDur = Number(config.audioMaxDur) || 0;
-            if (!RHYTHM_PRESETS[config.rhythmPreset]) config.rhythmPreset = "custom";
-
-            syncControlsFromConfig();
-            reprocessAllAudioBuffers();
-            applyCanvasLayout(false);
-            resetSim(!config.pauseOnReset);
-            showToast("已导入参数配置");
-          } catch (_) {
-            showToast("JSON 格式错误，导入失败");
-          }
           e.target.value = "";
+          if (file) await importJsonFile(file);
         });
       }
 
