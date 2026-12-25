@@ -1018,18 +1018,36 @@
           <hr style="border:none;border-top:1px solid var(--border);margin:2px 0;" />
 
           <div class="field">
-            <label>碰撞/逃离音频池 <span class="val" id="audioCountLabel">内置合成音</span></label>
+            <label>碰撞音频池（撞环 / 撞球） <span class="val" id="audioCountLabel">内置合成音</span></label>
             <div class="drop-zone" id="dropAudio">
               <div class="btn-group">
                 <label class="file-btn btn-sm">
-                  ＋ 批量选择音频
+                  ＋ 选择碰撞音频
                   <input type="file" id="inputAudio" accept="audio/*" multiple />
                 </label>
-                <button type="button" id="btnClearAudio" class="btn-sm">恢复合成音效</button>
+                <button type="button" id="btnClearAudio" class="btn-sm">恢复合成音</button>
                 <button type="button" id="btnTestSound" class="btn-sm">试听</button>
               </div>
-              <div class="drop-hint">可直接拖入多条音频或整个音频文件夹</div>
+              <div class="drop-hint">可直接拖入多条短音频或整个音频文件夹</div>
               <div id="audioList" class="asset-list"></div>
+            </div>
+          </div>
+
+          <hr style="border:none;border-top:1px solid var(--border);margin:2px 0;" />
+
+          <div class="field">
+            <label>逃离音频池（穿过缺口瞬间） <span class="val" id="escapeAudioCountLabel">内置逃离音</span></label>
+            <div class="drop-zone" id="dropEscapeAudio">
+              <div class="btn-group">
+                <label class="file-btn btn-sm">
+                  ＋ 选择逃离音频
+                  <input type="file" id="inputEscapeAudio" accept="audio/*" multiple />
+                </label>
+                <button type="button" id="btnClearEscapeAudio" class="btn-sm">恢复内置音</button>
+                <button type="button" id="btnTestEscapeSound" class="btn-sm">试听</button>
+              </div>
+              <div class="drop-hint">可直接拖入多条逃离语音或整个文件夹（独立于碰撞音）</div>
+              <div id="escapeAudioList" class="asset-list"></div>
             </div>
           </div>
         </div>
@@ -1164,41 +1182,35 @@
         </div>
       </details>
 
-      <!-- Audio Settings -->
+      <!-- Collision Audio Settings -->
       <details class="section" open>
-        <summary>声音混乱度与防爆音</summary>
+        <summary>碰撞音频设置（撞环 / 撞球）</summary>
         <div class="section-body">
           <div class="field">
-            <label for="audioChaos">触发模式</label>
-            <select id="audioChaos">
-              <option value="chaos" selected>鬼畜大合唱（高频叠音 · 还原原视频）</option>
-              <option value="balanced">适度激爽（撞墙 + 逃离）</option>
-              <option value="escape">克制清爽（仅逃离发声）</option>
-              <option value="mute">静音</option>
+            <label for="collisionAudioMode">碰撞触发模式</label>
+            <select id="collisionAudioMode">
+              <option value="wall_and_ball" selected>撞环 + 撞球（高频大合唱）</option>
+              <option value="wall_only">仅撞环发声（适度激爽）</option>
+              <option value="mute">关闭碰撞音频</option>
             </select>
-          </div>
-          <div class="field">
-            <label>触发冷却时间 <span class="val" id="valCooldown">35 ms</span></label>
-            <input type="range" id="rngCooldown" min="0" max="300" step="5" value="35" />
-          </div>
-          <div class="field">
-            <label>最大同时发声数 <span class="val" id="valPolyphony">24</span></label>
-            <input type="range" id="rngPolyphony" min="1" max="64" step="1" value="24" />
-          </div>
-          <div class="field">
-            <label for="audioOverflowMode">满音轨溢出策略</label>
-            <select id="audioOverflowMode">
-              <option value="drop_new" selected>保完整（已播语音完整播完，满载时跳过新触发）</option>
-              <option value="steal_oldest">抢占最早音轨（满载时淡出最早一条，优先响新声）</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>主音量 <span class="val" id="valVolume">90%</span></label>
-            <input type="range" id="rngVolume" min="0" max="100" step="1" value="90" />
           </div>
           <div class="field-row">
             <div class="field">
-              <label for="audioPickMode">多音频选取模式</label>
+              <label>碰撞冷却 <span class="val" id="valCooldown">35 ms</span></label>
+              <input type="range" id="rngCooldown" min="0" max="300" step="5" value="35" />
+            </div>
+            <div class="field">
+              <label>碰撞音量 <span class="val" id="valCollisionVol">90%</span></label>
+              <input type="range" id="rngCollisionVol" min="0" max="150" step="5" value="90" />
+            </div>
+          </div>
+          <div class="field">
+            <label>碰撞最大同时发声数 <span class="val" id="valPolyphony">24</span></label>
+            <input type="range" id="rngPolyphony" min="1" max="64" step="1" value="24" />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="audioPickMode">选取模式</label>
               <select id="audioPickMode">
                 <option value="random_no_repeat" selected>随机（避免连续重复）</option>
                 <option value="random">纯随机</option>
@@ -1208,21 +1220,89 @@
             <div class="field">
               <label for="audioMaxDur">单次最长播放</label>
               <select id="audioMaxDur">
-                <option value="0" selected>完整播放（不截断）</option>
+                <option value="0" selected>完整播放</option>
                 <option value="0.6">0.6 秒</option>
                 <option value="1">1.0 秒</option>
                 <option value="1.5">1.5 秒</option>
               </select>
             </div>
           </div>
+          <label class="check-row"><input type="checkbox" id="chkPitchJitter" /> 碰撞轻微随机变调</label>
+        </div>
+      </details>
+
+      <!-- Escape Audio Settings -->
+      <details class="section" open>
+        <summary>逃离音频设置（穿过缺口瞬间）</summary>
+        <div class="section-body">
+          <div class="field-row" style="align-items:center;">
+            <label class="check-row"><input type="checkbox" id="chkEscapeAudioEnabled" checked /> 启用逃离音频</label>
+            <label class="check-row"><input type="checkbox" id="chkEscapePitchJitter" /> 轻微随机变调</label>
+          </div>
+          <div class="field">
+            <label for="escapeFallbackMode">未导入逃离音频时</label>
+            <select id="escapeFallbackMode">
+              <option value="synth" selected>使用内置逃离提示音</option>
+              <option value="collision">复用碰撞音频池</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>逃离冷却 <span class="val" id="valEscapeCooldown">20 ms</span></label>
+              <input type="range" id="rngEscapeCooldown" min="0" max="300" step="5" value="20" />
+            </div>
+            <div class="field">
+              <label>逃离音量 <span class="val" id="valEscapeVol">100%</span></label>
+              <input type="range" id="rngEscapeVol" min="0" max="150" step="5" value="100" />
+            </div>
+          </div>
+          <div class="field">
+            <label>逃离最大同时发声数 <span class="val" id="valEscapePolyphony">12</span></label>
+            <input type="range" id="rngEscapePolyphony" min="1" max="32" step="1" value="12" />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="escapePickMode">选取模式</label>
+              <select id="escapePickMode">
+                <option value="random_no_repeat" selected>随机（避免连续重复）</option>
+                <option value="random">纯随机</option>
+                <option value="cycle">顺序循环</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="escapeMaxDur">单次最长播放</label>
+              <select id="escapeMaxDur">
+                <option value="0" selected>完整播放</option>
+                <option value="0.6">0.6 秒</option>
+                <option value="1">1.0 秒</option>
+                <option value="1.5">1.5 秒</option>
+                <option value="2">2.0 秒</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Global Audio Settings -->
+      <details class="section" open>
+        <summary>全局混音与防爆音</summary>
+        <div class="section-body">
+          <div class="field">
+            <label>主音量 <span class="val" id="valVolume">90%</span></label>
+            <input type="range" id="rngVolume" min="0" max="100" step="1" value="90" />
+          </div>
+          <div class="field">
+            <label for="audioOverflowMode">满音轨溢出策略（碰撞与逃离独立计满）</label>
+            <select id="audioOverflowMode">
+              <option value="drop_new" selected>保完整（已播语音完整播完，满载时跳过新触发）</option>
+              <option value="steal_oldest">抢占最早音轨（满载时淡出同通道最早一条）</option>
+            </select>
+          </div>
           <div class="field-row">
             <label class="check-row"><input type="checkbox" id="chkAutoTrim" checked /> 自动裁剪开头静音</label>
             <label class="check-row"><input type="checkbox" id="chkAutoNorm" checked /> 自动音量归一化</label>
           </div>
-          <div class="field-row">
-            <label class="check-row"><input type="checkbox" id="chkLimiter" checked /> 防爆音软限幅</label>
-            <label class="check-row"><input type="checkbox" id="chkPitchJitter" /> 轻微随机变调</label>
-          </div>
+          <label class="check-row"><input type="checkbox" id="chkLimiter" checked /> 防爆音软限幅</label>
         </div>
       </details>
 
@@ -1386,7 +1466,8 @@
           timeThreshold: 12.5,
           safetyMax: 120,
           spawnCount: 2,
-          audioChaos: "chaos",
+          collisionAudioMode: "wall_and_ball",
+          escapeAudioEnabled: true,
           cooldownMs: 35,
           seed: 82,
           gravity: 1650,
@@ -1403,7 +1484,8 @@
           timeThreshold: 12.5,
           safetyMax: 120,
           spawnCount: 2,
-          audioChaos: "chaos",
+          collisionAudioMode: "wall_and_ball",
+          escapeAudioEnabled: true,
           cooldownMs: 35,
           seed: 82,
           gravity: 1650,
@@ -1420,7 +1502,8 @@
           timeThreshold: 12.6,
           safetyMax: 120,
           spawnCount: 2,
-          audioChaos: "chaos",
+          collisionAudioMode: "wall_and_ball",
+          escapeAudioEnabled: true,
           cooldownMs: 35,
           seed: 32,
           gravity: 1650,
@@ -1437,7 +1520,8 @@
           timeThreshold: 10.0,
           safetyMax: 120,
           spawnCount: 2,
-          audioChaos: "chaos",
+          collisionAudioMode: "wall_and_ball",
+          escapeAudioEnabled: true,
           cooldownMs: 25,
           seed: 82,
           gravity: 1850,
@@ -1454,7 +1538,8 @@
           timeThreshold: 20,
           safetyMax: 120,
           spawnCount: 2,
-          audioChaos: "escape",
+          collisionAudioMode: "mute",
+          escapeAudioEnabled: true,
           cooldownMs: 60,
           seed: 30,
           gravity: 1450,
@@ -1497,18 +1582,30 @@
         particleColor: "#ff9bb8",
         particleCount: 8,
         outerRingCollision: true,
-        audioChaos: "chaos",
+        // Collision audio settings
+        collisionAudioMode: "wall_and_ball",
         cooldownMs: 35,
+        collisionVolume: 0.9,
         polyphony: 24,
+        audioPickMode: "random_no_repeat",
+        audioMaxDur: 0,
+        pitchJitter: false,
+        // Escape audio settings
+        escapeAudioEnabled: true,
+        escapeFallbackMode: "synth",
+        escapeCooldownMs: 20,
+        escapeVolume: 1.0,
+        escapePolyphony: 12,
+        escapePickMode: "random_no_repeat",
+        escapeMaxDur: 0,
+        escapePitchJitter: false,
+        // Global audio settings
         audioOverflowMode: "drop_new",
         introAudioMode: "on_start",
         volume: 0.9,
         audioAutoTrim: true,
         audioAutoNorm: true,
-        audioPickMode: "random_no_repeat",
-        audioMaxDur: 0,
         limiter: true,
-        pitchJitter: false,
         seed: 82,
         gravity: 1650,
         bounce: 0.98,
@@ -1527,12 +1624,15 @@
       const spriteAssets = []; // { id, img, url, name }
       let spriteCycleIdx = 0;
       const particleSprites = []; // { id, img, url, name }
-      const audioBuffers = []; // { id, rawBuffer, buffer, name, rawDur, dur }
+      const audioBuffers = []; // Collision audio pool: { id, rawBuffer, buffer, name, rawDur, dur }
+      const escapeAudioBuffers = []; // Escape audio pool: { id, rawBuffer, buffer, name, rawDur, dur }
       let introAudioEntry = null; // { id, rawBuffer, buffer, name, rawDur, dur }
       let introPlayedThisRun = false;
       let introExclusiveUntilMs = 0;
       let audioPickCycleIdx = 0;
       let lastAudioIdx = -1;
+      let escapePickCycleIdx = 0;
+      let lastEscapeIdx = -1;
       let assetIdCounter = 1;
 
       function hexToRgb(hex) {
@@ -1573,11 +1673,16 @@
       let keepAliveOsc = null;
       let keepAliveGain = null;
       let lastAudioTriggerMs = 0;
-      const activeVoicesList = []; // { src, gain, cleanup, startedAt }
+      let lastEscapeTriggerMs = 0;
+      const activeVoicesList = []; // { src, gain, channel, cleanup, startedAt }
       let totalAudioTriggers = 0;
       let liveAudioPeak = 0;
       let lastMeasuredPeak = 0;
       const synthNotes = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66];
+
+      function isAllAudioMuted() {
+        return config.volume <= 0 || (config.collisionAudioMode === "mute" && !config.escapeAudioEnabled && !introAudioEntry);
+      }
 
       function updateAudioStatusUI() {
         const btn = el("btnUnlockAudio");
@@ -1587,7 +1692,7 @@
 
         btn.classList.remove("btn-audio-locked", "btn-audio-live", "btn-audio-muted");
         const state = audioCtx ? audioCtx.state : "uninitialized";
-        const isMuted = config.audioChaos === "mute" || config.volume <= 0;
+        const isMuted = isAllAudioMuted();
 
         if (isMuted) {
           btn.classList.add("btn-audio-muted");
@@ -1789,6 +1894,13 @@
           }
           renderAudioList();
         }
+        if (escapeAudioBuffers.length > 0) {
+          for (const entry of escapeAudioBuffers) {
+            entry.buffer = processAudioBuffer(audioCtx, entry.rawBuffer);
+            entry.dur = entry.buffer.duration;
+          }
+          renderEscapeAudioList();
+        }
       }
 
       function decodeAudioFile(ctxAudio, file) {
@@ -1811,10 +1923,11 @@
         });
       }
 
-      function registerVoice(src, gainNode, onCleanup) {
+      function registerVoice(src, gainNode, channel = "collision", onCleanup = null) {
         const entry = {
           src,
           gain: gainNode,
+          channel,
           startedAt: performance.now(),
           cleaned: false,
           cleanup: () => {
@@ -1831,9 +1944,17 @@
         return entry;
       }
 
-      function stealOldestVoice(fadeSec = 0.02) {
+      function countVoicesInChannel(channel) {
+        let c = 0;
+        for (const v of activeVoicesList) if (v.channel === channel) c++;
+        return c;
+      }
+
+      function stealOldestVoice(channel = null, fadeSec = 0.02) {
         if (activeVoicesList.length === 0) return;
-        const oldest = activeVoicesList[0];
+        const oldest = channel
+          ? activeVoicesList.find((v) => v.channel === channel)
+          : activeVoicesList[0];
         if (!oldest) return;
         try {
           if (audioCtx && audioCtx.state === "running") {
@@ -1870,33 +1991,34 @@
         updateAudioStatusUI();
       }
 
-      function pickAudioEntry() {
-        const len = audioBuffers.length;
+      function pickFromPool(pool, mode, isEscape) {
+        const len = pool.length;
         if (len === 0) return null;
         if (len === 1) {
-          lastAudioIdx = 0;
-          return audioBuffers[0];
+          if (isEscape) lastEscapeIdx = 0;
+          else lastAudioIdx = 0;
+          return pool[0];
         }
-        if (config.audioPickMode === "cycle") {
-          const idx = audioPickCycleIdx % len;
-          audioPickCycleIdx++;
-          lastAudioIdx = idx;
-          return audioBuffers[idx];
+        const prevIdx = isEscape ? lastEscapeIdx : lastAudioIdx;
+        let idx = 0;
+        if (mode === "cycle") {
+          idx = (isEscape ? escapePickCycleIdx : audioPickCycleIdx) % len;
+          if (isEscape) escapePickCycleIdx++;
+          else audioPickCycleIdx++;
+        } else if (mode === "random_no_repeat") {
+          idx = Math.floor(Math.random() * (len - 1));
+          if (idx >= prevIdx && prevIdx >= 0) idx++;
+        } else {
+          idx = Math.floor(Math.random() * len);
         }
-        if (config.audioPickMode === "random_no_repeat") {
-          let idx = Math.floor(Math.random() * (len - 1));
-          if (idx >= lastAudioIdx && lastAudioIdx >= 0) idx++;
-          lastAudioIdx = idx;
-          return audioBuffers[idx];
-        }
-        const idx = Math.floor(Math.random() * len);
-        lastAudioIdx = idx;
-        return audioBuffers[idx];
+        if (isEscape) lastEscapeIdx = idx;
+        else lastAudioIdx = idx;
+        return pool[idx];
       }
 
       function playIntroAudio(force = false) {
         if (!introAudioEntry || !introAudioEntry.buffer) return false;
-        if (!force && (config.audioChaos === "mute" || config.volume <= 0)) return false;
+        if (!force && config.volume <= 0) return false;
         if (!audioCtx || audioCtx.state !== "running") return false;
 
         const now = audioCtx.currentTime;
@@ -1906,7 +2028,7 @@
         g.gain.setValueAtTime(1.0, now);
         src.connect(g);
         g.connect(voiceBus);
-        registerVoice(src, g);
+        registerVoice(src, g, "intro");
         src.start(now);
         totalAudioTriggers++;
         if (!force && config.introAudioMode === "start_exclusive") {
@@ -1918,11 +2040,17 @@
       function triggerSound(kind, intensity = 1, opts = {}) {
         const force = !!opts.force;
         const explicitEntry = opts.entry || null;
+        const isEscape = kind === "escape";
+        const channel = isEscape ? "escape" : "collision";
 
         if (!force) {
-          if (config.audioChaos === "mute") return;
-          if (config.audioChaos === "escape" && kind !== "escape") return;
-          if (config.audioChaos === "balanced" && kind === "ball") return;
+          if (config.volume <= 0) return;
+          if (isEscape) {
+            if (!config.escapeAudioEnabled) return;
+          } else {
+            if (config.collisionAudioMode === "mute") return;
+            if (config.collisionAudioMode === "wall_only" && kind === "ball") return;
+          }
           if (introAudioEntry && config.introAudioMode === "start_exclusive" && performance.now() < introExclusiveUntilMs) {
             return;
           }
@@ -1934,55 +2062,66 @@
         if (!audioCtx || audioCtx.state !== "running") return;
 
         const nowMs = performance.now();
-        const cooldown =
-          kind === "escape"
-            ? Math.min(config.cooldownMs, 20)
-            : config.audioChaos === "balanced"
-              ? Math.max(config.cooldownMs, 65)
-              : config.cooldownMs;
+        const cooldown = isEscape ? config.escapeCooldownMs : config.cooldownMs;
+        const lastMs = isEscape ? lastEscapeTriggerMs : lastAudioTriggerMs;
+        if (!force && nowMs - lastMs < cooldown) return;
 
-        if (!force && kind !== "escape" && nowMs - lastAudioTriggerMs < cooldown) return;
-
-        if (!force && activeVoicesList.length >= config.polyphony) {
+        const maxVoices = isEscape ? config.escapePolyphony : config.polyphony;
+        if (!force && countVoicesInChannel(channel) >= maxVoices) {
           if (config.audioOverflowMode === "steal_oldest") {
-            stealOldestVoice(0.02);
+            stealOldestVoice(channel, 0.02);
           } else {
             return;
           }
         }
-        lastAudioTriggerMs = nowMs;
+        if (isEscape) lastEscapeTriggerMs = nowMs;
+        else lastAudioTriggerMs = nowMs;
         totalAudioTriggers++;
 
         const now = audioCtx.currentTime;
         const clampedInt = Math.max(0.25, Math.min(1, intensity));
-        const concurrent = activeVoicesList.length;
+        const concurrent = countVoicesInChannel(channel);
+        const channelVol = isEscape ? config.escapeVolume : config.collisionVolume;
+        const pitchJitter = isEscape ? config.escapePitchJitter : config.pitchJitter;
+        const maxDur = Number(isEscape ? config.escapeMaxDur : config.audioMaxDur) || 0;
 
-        if (explicitEntry || audioBuffers.length > 0) {
-          const picked = explicitEntry || pickAudioEntry();
-          if (!picked || !picked.buffer) return;
+        // Choose buffer pool: escape uses escapeAudioBuffers (optionally falling back to collision pool)
+        let picked = explicitEntry;
+        if (!picked) {
+          if (isEscape) {
+            if (escapeAudioBuffers.length > 0) {
+              picked = pickFromPool(escapeAudioBuffers, config.escapePickMode, true);
+            } else if (config.escapeFallbackMode === "collision" && audioBuffers.length > 0) {
+              picked = pickFromPool(audioBuffers, config.escapePickMode, true);
+            }
+          } else if (audioBuffers.length > 0) {
+            picked = pickFromPool(audioBuffers, config.audioPickMode, false);
+          }
+        }
+
+        if (picked && picked.buffer) {
           const src = audioCtx.createBufferSource();
           src.buffer = picked.buffer;
-          const rate = config.pitchJitter && !explicitEntry ? 0.92 + Math.random() * 0.18 : 1;
+          const rate = pitchJitter && !explicitEntry ? 0.92 + Math.random() * 0.18 : 1;
           src.playbackRate.value = rate;
 
           const baseGain = explicitEntry
             ? 1.0
-            : kind === "escape"
+            : isEscape
               ? 1.0
               : kind === "wall"
                 ? 0.84 + 0.14 * clampedInt
                 : 0.72 + 0.16 * clampedInt;
           const overlapScale = force ? 1 : 1 / Math.pow(Math.max(1, concurrent), 0.32);
-          const finalGain = Math.min(1.0, baseGain * overlapScale);
+          const finalGain = Math.max(0, Math.min(1.5, baseGain * overlapScale * channelVol));
 
           const g = audioCtx.createGain();
           g.gain.setValueAtTime(finalGain, now);
           src.connect(g);
           g.connect(voiceBus);
 
-          const maxDur = Number(config.audioMaxDur) || 0;
           const effectiveDur = picked.buffer.duration / rate;
-          registerVoice(src, g);
+          registerVoice(src, g, channel);
 
           if (!explicitEntry && maxDur > 0 && effectiveDur > maxDur) {
             const fadeLen = Math.min(0.035, maxDur * 0.3);
@@ -1996,21 +2135,23 @@
           return;
         }
 
-        // Default synthesized cute bounce/escape chime
-        if (kind === "escape") {
+        // Default synthesized bounce/escape chime
+        if (isEscape) {
           const freqs = [783.99, 1046.5, 1318.5];
+          const overlapScale = force ? 1 : 1 / Math.pow(Math.max(1, concurrent), 0.25);
           freqs.forEach((f, idx) => {
             const osc = audioCtx.createOscillator();
             const g = audioCtx.createGain();
             osc.type = idx === 2 ? "sine" : "triangle";
             const t = now + idx * 0.04;
-            osc.frequency.setValueAtTime(f * (config.pitchJitter ? 0.96 + Math.random() * 0.08 : 1), t);
+            osc.frequency.setValueAtTime(f * (pitchJitter ? 0.96 + Math.random() * 0.08 : 1), t);
+            const peak = Math.max(0.002, 0.24 * channelVol * overlapScale);
             g.gain.setValueAtTime(0.001, t);
-            g.gain.exponentialRampToValueAtTime(0.24, t + 0.012);
+            g.gain.exponentialRampToValueAtTime(peak, t + 0.012);
             g.gain.exponentialRampToValueAtTime(0.0008, t + 0.22);
             osc.connect(g);
             g.connect(voiceBus);
-            registerVoice(osc, g);
+            registerVoice(osc, g, "escape");
             osc.start(t);
             osc.stop(t + 0.24);
           });
@@ -2018,18 +2159,18 @@
           const osc = audioCtx.createOscillator();
           const g = audioCtx.createGain();
           const baseFreq = synthNotes[Math.floor(Math.random() * synthNotes.length)];
-          const freq = baseFreq * (kind === "ball" ? 1.15 : 1) * (config.pitchJitter ? 0.92 + Math.random() * 0.16 : 1);
+          const freq = baseFreq * (kind === "ball" ? 1.15 : 1) * (pitchJitter ? 0.92 + Math.random() * 0.16 : 1);
           osc.type = kind === "ball" ? "sine" : "triangle";
           osc.frequency.setValueAtTime(freq, now);
           osc.frequency.exponentialRampToValueAtTime(freq * (kind === "ball" ? 1.2 : 0.72), now + 0.09);
           const overlapScale = force ? 1 : 1 / Math.pow(Math.max(1, concurrent), 0.32);
-          const peak = (kind === "ball" ? 0.13 : 0.2) * clampedInt * overlapScale;
+          const peak = Math.max(0.002, (kind === "ball" ? 0.13 : 0.2) * clampedInt * overlapScale * channelVol);
           g.gain.setValueAtTime(0.001, now);
-          g.gain.exponentialRampToValueAtTime(Math.max(0.002, peak), now + 0.008);
+          g.gain.exponentialRampToValueAtTime(peak, now + 0.008);
           g.gain.exponentialRampToValueAtTime(0.0008, now + 0.12);
           osc.connect(g);
           g.connect(voiceBus);
-          registerVoice(osc, g);
+          registerVoice(osc, g, "collision");
           osc.start(now);
           osc.stop(now + 0.13);
         }
@@ -2041,6 +2182,7 @@
           return {
             audioState: audioCtx ? audioCtx.state : "uninitialized",
             loadedAudioCount: audioBuffers.length,
+            loadedEscapeAudioCount: escapeAudioBuffers.length,
             totalTriggers: totalAudioTriggers,
             activeVoices: activeVoicesList.length,
             peakLevel: Number(lastMeasuredPeak.toFixed(4)),
@@ -3197,8 +3339,8 @@
             showToast("浏览器暂未允许播放声音，请检查标签页/系统静音后重试");
             return;
           }
-          if (config.audioChaos === "mute" || config.volume <= 0) {
-            showToast("声音已解锁，但当前处于静音模式或音量为 0");
+          if (isAllAudioMuted()) {
+            showToast("声音已解锁，但当前所有通道已静音或主音量为 0");
             return;
           }
           triggerSound("escape", 1, { force: true });
@@ -3408,7 +3550,7 @@
           }
         }
 
-        async function importAudioFiles(files) {
+        async function importAudioFilesToPool(files, pool, renderFn, labelName) {
           const valid = Array.from(files || []).filter(isAudioFile);
           if (valid.length === 0) return 0;
           const ctxAudio = getOrCreateAudioContext();
@@ -3422,7 +3564,7 @@
             try {
               const rawBuf = await decodeAudioFile(ctxAudio, file);
               const processed = processAudioBuffer(ctxAudio, rawBuf);
-              audioBuffers.push({
+              pool.push({
                 id: assetIdCounter++,
                 rawBuffer: rawBuf,
                 buffer: processed,
@@ -3435,20 +3577,28 @@
               failed.push(file.name);
             }
           }
-          renderAudioList();
+          renderFn();
           if (ctxAudio.state !== "running") {
             unlockAudio();
           } else {
             updateAudioStatusUI();
           }
           if (failed.length > 0 && ok > 0) {
-            showToast(`已载入 ${ok} 个音频；${failed.length} 个解码失败（${failed[0]}，建议转为 WAV/MP3）`);
+            showToast(`已载入 ${ok} 个${labelName}；${failed.length} 个解码失败（${failed[0]}，建议转为 WAV/MP3）`);
           } else if (failed.length > 0) {
             showToast(`解码失败（${failed[0]}），建议转为 WAV 或 MP3`);
           } else if (ok > 0) {
-            showToast(`已载入 ${ok} 个音频（${audioCtx.state === "running" ? "已就绪" : "请点「开启声音」解锁"}）`);
+            showToast(`已载入 ${ok} 个${labelName}（${audioCtx.state === "running" ? "已就绪" : "请点「开启声音」解锁"}）`);
           }
           return ok;
+        }
+
+        function importAudioFiles(files) {
+          return importAudioFilesToPool(files, audioBuffers, renderAudioList, "碰撞音频");
+        }
+
+        function importEscapeAudioFiles(files) {
+          return importAudioFilesToPool(files, escapeAudioBuffers, renderEscapeAudioList, "逃离音频");
         }
 
         async function importJsonFile(file) {
@@ -3482,10 +3632,49 @@
               ? config.particlePreset
               : "star4";
             config.particleCount = Math.max(3, Math.min(24, Number(config.particleCount) || 8));
+            // Backward-compatibility migration for legacy audioChaos JSON configs
+            if (typeof parsed.collisionAudioMode !== "string" && typeof parsed.audioChaos === "string") {
+              if (parsed.audioChaos === "mute") {
+                config.collisionAudioMode = "mute";
+                config.escapeAudioEnabled = false;
+              } else if (parsed.audioChaos === "escape") {
+                config.collisionAudioMode = "mute";
+                config.escapeAudioEnabled = true;
+              } else if (parsed.audioChaos === "balanced") {
+                config.collisionAudioMode = "wall_only";
+                config.escapeAudioEnabled = true;
+              } else {
+                config.collisionAudioMode = "wall_and_ball";
+                config.escapeAudioEnabled = true;
+              }
+            }
+            config.collisionAudioMode = ["wall_and_ball", "wall_only", "mute"].includes(config.collisionAudioMode)
+              ? config.collisionAudioMode
+              : "wall_and_ball";
+            config.escapeAudioEnabled =
+              typeof config.escapeAudioEnabled === "boolean" ? config.escapeAudioEnabled : true;
+            config.escapeFallbackMode = ["synth", "collision"].includes(config.escapeFallbackMode)
+              ? config.escapeFallbackMode
+              : "synth";
+            config.collisionVolume = Number.isFinite(Number(config.collisionVolume))
+              ? Math.max(0, Math.min(1.5, Number(config.collisionVolume)))
+              : 0.9;
+            config.escapeVolume = Number.isFinite(Number(config.escapeVolume))
+              ? Math.max(0, Math.min(1.5, Number(config.escapeVolume)))
+              : 1.0;
+            config.escapeCooldownMs = Number.isFinite(Number(config.escapeCooldownMs))
+              ? Math.max(0, Math.min(300, Number(config.escapeCooldownMs)))
+              : 20;
+            config.escapePolyphony = Number.isFinite(Number(config.escapePolyphony))
+              ? Math.max(1, Math.min(32, Number(config.escapePolyphony)))
+              : 12;
             config.audioAutoTrim = typeof parsed.audioAutoTrim === "boolean" ? parsed.audioAutoTrim : true;
             config.audioAutoNorm = typeof parsed.audioAutoNorm === "boolean" ? parsed.audioAutoNorm : true;
             config.audioPickMode = ["random_no_repeat", "random", "cycle"].includes(config.audioPickMode)
               ? config.audioPickMode
+              : "random_no_repeat";
+            config.escapePickMode = ["random_no_repeat", "random", "cycle"].includes(config.escapePickMode)
+              ? config.escapePickMode
               : "random_no_repeat";
             config.audioOverflowMode = ["drop_new", "steal_oldest"].includes(config.audioOverflowMode)
               ? config.audioOverflowMode
@@ -3494,6 +3683,8 @@
               ? config.introAudioMode
               : "on_start";
             config.audioMaxDur = Number(config.audioMaxDur) || 0;
+            config.escapeMaxDur = Number(config.escapeMaxDur) || 0;
+            config.escapePitchJitter = !!config.escapePitchJitter;
             if (!RHYTHM_PRESETS[config.rhythmPreset]) config.rhythmPreset = "custom";
 
             syncControlsFromConfig();
@@ -3608,7 +3799,11 @@
         });
         setupDropZone("dropAudio", async (files) => {
           const n = await importAudioFiles(files);
-          if (n === 0) showToast("未检测到可导入的音频文件");
+          if (n === 0) showToast("未检测到可导入的碰撞音频文件");
+        });
+        setupDropZone("dropEscapeAudio", async (files) => {
+          const n = await importEscapeAudioFiles(files);
+          if (n === 0) showToast("未检测到可导入的逃离音频文件");
         });
         setupDropZone("dropParticleSprites", async (files) => {
           const n = importParticleSpriteFiles(files);
@@ -3717,11 +3912,39 @@
             showToast("浏览器暂未允许播放声音，请先点击「开启声音」或检查静音设置");
             return;
           }
-          if (config.audioChaos === "mute" || config.volume <= 0) {
-            showToast("当前触发模式为静音或主音量为 0，请先调高音量或切换触发模式");
+          if (config.volume <= 0 || config.collisionVolume <= 0) {
+            showToast("当前主音量或碰撞音量为 0，请先调高音量");
             return;
           }
           triggerSound("wall", 1, { force: true });
+        });
+
+        // Escape audio upload
+        el("inputEscapeAudio").addEventListener("change", async (e) => {
+          const files = Array.from(e.target.files || []);
+          e.target.value = "";
+          await importEscapeAudioFiles(files);
+        });
+
+        el("btnClearEscapeAudio").addEventListener("click", () => {
+          escapeAudioBuffers.length = 0;
+          escapePickCycleIdx = 0;
+          lastEscapeIdx = -1;
+          renderEscapeAudioList();
+          showToast("已恢复内置逃离提示音");
+        });
+
+        el("btnTestEscapeSound").addEventListener("click", async () => {
+          const ok = await unlockAudio();
+          if (!ok) {
+            showToast("浏览器暂未允许播放声音，请先点击「开启声音」或检查静音设置");
+            return;
+          }
+          if (config.volume <= 0 || config.escapeVolume <= 0) {
+            showToast("当前主音量或逃离音量为 0，请先调高音量");
+            return;
+          }
+          triggerSound("escape", 1, { force: true });
         });
 
         // Behavior & end rules
@@ -3786,9 +4009,9 @@
           config.outerRingCollision = e.target.checked;
         });
 
-        // Audio settings
-        el("audioChaos").addEventListener("change", (e) => {
-          config.audioChaos = e.target.value;
+        // Collision audio settings
+        el("collisionAudioMode").addEventListener("change", (e) => {
+          config.collisionAudioMode = e.target.value;
           markRhythmCustom();
           updateAudioStatusUI();
         });
@@ -3797,13 +4020,57 @@
           el("valCooldown").textContent = `${config.cooldownMs} ms`;
           markRhythmCustom();
         });
+        el("rngCollisionVol").addEventListener("input", (e) => {
+          const v = Number(e.target.value);
+          config.collisionVolume = v / 100;
+          el("valCollisionVol").textContent = `${v}%`;
+        });
         el("rngPolyphony").addEventListener("input", (e) => {
           config.polyphony = Number(e.target.value);
           el("valPolyphony").textContent = String(config.polyphony);
         });
-        el("audioOverflowMode").addEventListener("change", (e) => {
-          config.audioOverflowMode = e.target.value === "steal_oldest" ? "steal_oldest" : "drop_new";
+        el("audioPickMode").addEventListener("change", (e) => {
+          config.audioPickMode = e.target.value;
         });
+        el("audioMaxDur").addEventListener("change", (e) => {
+          config.audioMaxDur = Number(e.target.value) || 0;
+        });
+        el("chkPitchJitter").addEventListener("change", (e) => (config.pitchJitter = e.target.checked));
+
+        // Escape audio settings
+        el("chkEscapeAudioEnabled").addEventListener("change", (e) => {
+          config.escapeAudioEnabled = e.target.checked;
+          markRhythmCustom();
+          updateAudioStatusUI();
+        });
+        el("escapeFallbackMode").addEventListener("change", (e) => {
+          config.escapeFallbackMode = e.target.value === "collision" ? "collision" : "synth";
+          renderEscapeAudioList();
+        });
+        el("rngEscapeCooldown").addEventListener("input", (e) => {
+          config.escapeCooldownMs = Number(e.target.value);
+          el("valEscapeCooldown").textContent = `${config.escapeCooldownMs} ms`;
+        });
+        el("rngEscapeVol").addEventListener("input", (e) => {
+          const v = Number(e.target.value);
+          config.escapeVolume = v / 100;
+          el("valEscapeVol").textContent = `${v}%`;
+        });
+        el("rngEscapePolyphony").addEventListener("input", (e) => {
+          config.escapePolyphony = Number(e.target.value);
+          el("valEscapePolyphony").textContent = String(config.escapePolyphony);
+        });
+        el("escapePickMode").addEventListener("change", (e) => {
+          config.escapePickMode = e.target.value;
+        });
+        el("escapeMaxDur").addEventListener("change", (e) => {
+          config.escapeMaxDur = Number(e.target.value) || 0;
+        });
+        el("chkEscapePitchJitter").addEventListener("change", (e) => {
+          config.escapePitchJitter = e.target.checked;
+        });
+
+        // Global audio settings
         el("rngVolume").addEventListener("input", (e) => {
           const v = Number(e.target.value);
           config.volume = v / 100;
@@ -3811,11 +4078,8 @@
           if (masterGain) masterGain.gain.value = config.volume;
           updateAudioStatusUI();
         });
-        el("audioPickMode").addEventListener("change", (e) => {
-          config.audioPickMode = e.target.value;
-        });
-        el("audioMaxDur").addEventListener("change", (e) => {
-          config.audioMaxDur = Number(e.target.value) || 0;
+        el("audioOverflowMode").addEventListener("change", (e) => {
+          config.audioOverflowMode = e.target.value === "steal_oldest" ? "steal_oldest" : "drop_new";
         });
         el("chkAutoTrim").addEventListener("change", (e) => {
           config.audioAutoTrim = e.target.checked;
@@ -3829,7 +4093,6 @@
           config.limiter = e.target.checked;
           reconnectAudioGraph();
         });
-        el("chkPitchJitter").addEventListener("change", (e) => (config.pitchJitter = e.target.checked));
 
         // Physics & Seed
         el("seedInput").addEventListener("change", (e) => {
@@ -3926,21 +4189,36 @@
         el("chkPauseOnReset").checked = !!config.pauseOnReset;
         el("chkOuterCollision").checked = !!config.outerRingCollision;
 
-        el("audioChaos").value = config.audioChaos;
+        el("collisionAudioMode").value = config.collisionAudioMode;
         el("rngCooldown").value = config.cooldownMs;
         el("valCooldown").textContent = `${config.cooldownMs} ms`;
+        el("rngCollisionVol").value = Math.round(config.collisionVolume * 100);
+        el("valCollisionVol").textContent = `${Math.round(config.collisionVolume * 100)}%`;
         el("rngPolyphony").value = config.polyphony;
         el("valPolyphony").textContent = String(config.polyphony);
+        el("audioPickMode").value = config.audioPickMode;
+        el("audioMaxDur").value = String(config.audioMaxDur);
+        el("chkPitchJitter").checked = !!config.pitchJitter;
+
+        el("chkEscapeAudioEnabled").checked = !!config.escapeAudioEnabled;
+        el("escapeFallbackMode").value = config.escapeFallbackMode;
+        el("rngEscapeCooldown").value = config.escapeCooldownMs;
+        el("valEscapeCooldown").textContent = `${config.escapeCooldownMs} ms`;
+        el("rngEscapeVol").value = Math.round(config.escapeVolume * 100);
+        el("valEscapeVol").textContent = `${Math.round(config.escapeVolume * 100)}%`;
+        el("rngEscapePolyphony").value = config.escapePolyphony;
+        el("valEscapePolyphony").textContent = String(config.escapePolyphony);
+        el("escapePickMode").value = config.escapePickMode;
+        el("escapeMaxDur").value = String(config.escapeMaxDur);
+        el("chkEscapePitchJitter").checked = !!config.escapePitchJitter;
+
         el("audioOverflowMode").value = config.audioOverflowMode;
         el("introAudioMode").value = config.introAudioMode;
         el("rngVolume").value = Math.round(config.volume * 100);
         el("valVolume").textContent = `${Math.round(config.volume * 100)}%`;
-        el("audioPickMode").value = config.audioPickMode;
-        el("audioMaxDur").value = String(config.audioMaxDur);
         el("chkAutoTrim").checked = !!config.audioAutoTrim;
         el("chkAutoNorm").checked = !!config.audioAutoNorm;
         el("chkLimiter").checked = !!config.limiter;
-        el("chkPitchJitter").checked = !!config.pitchJitter;
 
         el("seedInput").value = config.seed;
         el("rngGravity").value = config.gravity;
@@ -4074,12 +4352,12 @@
         });
       }
 
-      function renderAudioList() {
-        const list = el("audioList");
+      function renderPoolAudioList(listId, labelId, pool, testKind, emptyLabel, onRemove) {
+        const list = el(listId);
         list.innerHTML = "";
-        el("audioCountLabel").textContent =
-          audioBuffers.length === 0 ? "内置合成音" : `已载入 ${audioBuffers.length} 个`;
-        audioBuffers.forEach((a, idx) => {
+        el(labelId).textContent =
+          pool.length === 0 ? emptyLabel : `已载入 ${pool.length} 个`;
+        pool.forEach((a, idx) => {
           const chip = document.createElement("div");
           chip.className = "audio-chip";
 
@@ -4094,7 +4372,7 @@
               showToast("请先点击「开启声音」解锁浏览器音频");
               return;
             }
-            triggerSound("wall", 1, { force: true, entry: a });
+            triggerSound(testKind, 1, { force: true, entry: a });
           };
 
           const span = document.createElement("span");
@@ -4110,11 +4388,7 @@
           rm.type = "button";
           rm.title = "移除";
           rm.textContent = "×";
-          rm.onclick = () => {
-            audioBuffers.splice(idx, 1);
-            lastAudioIdx = -1;
-            renderAudioList();
-          };
+          rm.onclick = () => onRemove(idx);
 
           chip.appendChild(playBtn);
           chip.appendChild(span);
@@ -4124,11 +4398,30 @@
         });
       }
 
+      function renderAudioList() {
+        renderPoolAudioList("audioList", "audioCountLabel", audioBuffers, "wall", "内置合成音", (idx) => {
+          audioBuffers.splice(idx, 1);
+          lastAudioIdx = -1;
+          renderAudioList();
+        });
+      }
+
+      function renderEscapeAudioList() {
+        const emptyText = config.escapeFallbackMode === "collision" ? "复用碰撞音频池" : "内置逃离音";
+        renderPoolAudioList("escapeAudioList", "escapeAudioCountLabel", escapeAudioBuffers, "escape", emptyText, (idx) => {
+          escapeAudioBuffers.splice(idx, 1);
+          lastEscapeIdx = -1;
+          renderEscapeAudioList();
+        });
+      }
+
       // Initialize (start paused at frame 0 when pauseOnReset is enabled)
       bindUI();
       syncControlsFromConfig();
       renderIntroAudioInfo();
       renderParticleSpriteList();
+      renderAudioList();
+      renderEscapeAudioList();
       applyCanvasLayout(false);
       resetSim(!config.pauseOnReset);
       requestAnimationFrame(loop);
