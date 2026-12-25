@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>旋转缺口圆环逃离生成器 v3.3（零依赖离线版）</title>
+  <title>旋转缺口圆环逃离生成器 v3.4（零依赖离线版）</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ffffff'/%3E%3Cpath d='M48 16 A22 22 0 1 1 32 10' fill='none' stroke='%23111827' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%23ff8fb1' stroke='%23e60012' stroke-width='2'/%3E%3C/svg%3E" />
   <style>
     :root {
@@ -932,7 +932,7 @@
       <div class="stage-header">
         <div class="brand">
           <h1>旋转缺口圆环逃离生成器</h1>
-          <p>v3.3 · 零外部依赖离线版 · 标准MP4手机兼容 · 码率控制 · 自动记忆</p>
+          <p>v3.4 · 零外部依赖离线版 · 标准MP4无损重封装 · VBR高清画质 · 自动记忆</p>
         </div>
         <div id="statusPill" class="status-pill">
           <span class="status-dot"></span>
@@ -1843,12 +1843,12 @@
               </select>
             </div>
             <div class="field">
-              <label for="exportQuality">画质与目标码率</label>
+              <label for="exportQuality">画质与动态码率（VBR）</label>
               <select id="exportQuality">
-                <option value="compact">省流小体积（约 3 Mbps）</option>
-                <option value="balanced" selected>均衡推荐（约 5 Mbps）</option>
-                <option value="high">高清（约 8 Mbps）</option>
-                <option value="ultra">高码率（约 14 Mbps）</option>
+                <option value="compact">省流小体积（约 6 Mbps · 适合少量球）</option>
+                <option value="balanced" selected>均衡高清（约 12 Mbps · 推荐）</option>
+                <option value="high">高清晰（约 20 Mbps · 百球不糊）</option>
+                <option value="ultra">极清母版（约 32 Mbps · 300 球细节拉满）</option>
               </select>
             </div>
           </div>
@@ -1862,7 +1862,7 @@
           </label>
           <button type="button" id="btnCaptureCover2" class="btn-primary">📷 一键保存当前帧高清无 UI 封面图 (.PNG)</button>
           <div class="sub-note" style="padding:6px 9px;font-size:11px;">
-            Chrome 直出的 MP4 是分片格式（fMP4），部分手机相册会误读成只有 1 秒；导出时已自动用纯前端将其转为<strong>标准非分片 MP4（含完整时长与 faststart）</strong>。若浏览器内置 H.264 编码器依然把体积放很大，可改选 <strong>WebM (VP9)</strong>。
+            MP4 导出内置<strong>纯前端无损重封装</strong>（不二次压缩画质），只把 Chrome 分片 MP4（fMP4）修正为带完整时长的<strong>标准非分片 MP4</strong>，解决手机相册显示 1 秒的问题；码率采用 <strong>VBR 动态分配</strong>，前期白屏省体积、后期多角色不糊。
           </div>
         </div>
       </details>
@@ -5538,11 +5538,11 @@
       }
 
       function computeVideoBitrate(recFps = config.exportFps) {
-        const baseMap = { compact: 3_000_000, balanced: 5_000_000, high: 8_000_000, ultra: 14_000_000 };
-        const base = baseMap[config.exportQuality] || 5_000_000;
-        const areaScale = Math.max(0.6, Math.min(1.6, Math.sqrt((canvas.width * canvas.height) / (1080 * 1080))));
+        const baseMap = { compact: 6_000_000, balanced: 12_000_000, high: 20_000_000, ultra: 32_000_000 };
+        const base = baseMap[config.exportQuality] || 12_000_000;
+        const areaScale = Math.max(0.65, Math.min(1.5, Math.sqrt((canvas.width * canvas.height) / (1080 * 1080))));
         const fpsScale = Math.pow(Math.max(30, recFps) / 60, 0.45);
-        return Math.max(1_800_000, Math.min(22_000_000, Math.round(base * areaScale * fpsScale)));
+        return Math.max(3_500_000, Math.min(45_000_000, Math.round(base * areaScale * fpsScale)));
       }
 
       async function startRecording() {
@@ -5591,12 +5591,13 @@
           const targetBps = computeVideoBitrate(recEffectiveFps);
           const optAttempts = [];
           if (chosenMime) {
-            optAttempts.push({ mimeType: chosenMime, videoBitsPerSecond: targetBps, audioBitsPerSecond: 128_000, videoBitrateMode: "constant" });
-            optAttempts.push({ mimeType: chosenMime, videoBitsPerSecond: targetBps, audioBitsPerSecond: 128_000 });
+            // Use VBR ("variable") instead of CBR ("constant") so complex 100-300 sprite climaxes stay crisp
+            optAttempts.push({ mimeType: chosenMime, videoBitsPerSecond: targetBps, audioBitsPerSecond: 160_000, videoBitrateMode: "variable" });
+            optAttempts.push({ mimeType: chosenMime, videoBitsPerSecond: targetBps, audioBitsPerSecond: 160_000 });
             optAttempts.push({ mimeType: chosenMime, videoBitsPerSecond: targetBps });
             optAttempts.push({ mimeType: chosenMime });
           } else {
-            optAttempts.push({ videoBitsPerSecond: targetBps, audioBitsPerSecond: 128_000 });
+            optAttempts.push({ videoBitsPerSecond: targetBps, audioBitsPerSecond: 160_000 });
           }
           mediaRecorder = null;
           for (const opts of optAttempts) {
@@ -5639,8 +5640,8 @@
             const dur = durSec.toFixed(1);
             const mb = (lastBlob.size / (1024 * 1024)).toFixed(2);
             const avgMbps = ((lastBlob.size * 8) / (durSec * 1_000_000)).toFixed(1);
-            const bloatWarn = (ext === "mp4" && Number(avgMbps) > 20)
-              ? `<br><span style="color:#b91c1c;">⚠ 当前浏览器 H.264 编码器忽略了码率限制（${avgMbps} Mbps），建议在「录制/配置」把导出格式改为 <strong>WebM</strong> 获得小体积。</span>`
+            const bloatWarn = (ext === "mp4" && Number(avgMbps) > 45)
+              ? `<br><span style="color:#b91c1c;">⚠ 当前浏览器 H.264 编码器码率偏高（${avgMbps} Mbps），若需更小体积可在「录制/配置」切为 <strong>WebM (VP9)</strong> 或调低画质档位。</span>`
               : "";
 
             el("exportPreview").src = lastBlobUrl;
@@ -6371,7 +6372,7 @@
           showToast("正在打包完整主题包…");
           const pack = {
             __ringEscapePack: true,
-            version: "3.3",
+            version: "3.4",
             exportedAt: new Date().toISOString(),
             config: { ...config },
             assets: {
