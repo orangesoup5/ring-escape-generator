@@ -932,7 +932,7 @@
       <div class="stage-header">
         <div class="brand">
           <h1>旋转缺口圆环逃离生成器</h1>
-          <p>v3.1 · 零外部依赖离线版 · 1:1 / 9:16 高清 · 独立碰撞箱与圆环大小 · 自动记忆</p>
+          <p>v3.2 · 零外部依赖离线版 · 1:1 / 9:16 高清 · 双击滑块复位 · 自动记忆</p>
         </div>
         <div id="statusPill" class="status-pill">
           <span class="status-dot"></span>
@@ -1097,7 +1097,7 @@
             </div>
           </div>
           <div class="field">
-            <label>圆环大小（半径，px） <span class="val" id="valRingRadiusQuick">383 px</span></label>
+            <label>圆环大小（半径） <span class="val" id="valRingRadiusQuick">1.00× (383px)</span></label>
             <input type="range" id="rngRingRadiusQuick" min="160" max="490" step="1" value="383" />
           </div>
         </div>
@@ -1206,7 +1206,7 @@
               </select>
             </div>
             <div class="field">
-              <label>角色基础半径 <span class="val" id="valBaseRadiusQuick">58 px</span></label>
+              <label>角色基础半径 <span class="val" id="valBaseRadiusQuick">1.00× (58px)</span></label>
               <input type="range" id="rngBaseRadiusQuick" min="16" max="140" step="1" value="58" />
             </div>
           </div>
@@ -1613,7 +1613,7 @@
         <summary>圆环视觉、拖尾与微粒特效</summary>
         <div class="section-body">
           <div class="field">
-            <label>圆环大小（半径，px） <span class="val" id="valRingRadius">383 px</span></label>
+            <label>圆环大小（半径） <span class="val" id="valRingRadius">1.00× (383px)</span></label>
             <input type="range" id="rngRingRadius" min="160" max="490" step="1" value="383" />
           </div>
           <div class="field-row">
@@ -1635,7 +1635,7 @@
             <label class="check-row"><input type="checkbox" id="chkRingGlow" /> 霓虹外发光</label>
           </div>
           <div class="field">
-            <label>外发光强度 <span class="val" id="valRingGlowSize">18 px</span></label>
+            <label>外发光强度 <span class="val" id="valRingGlowSize">1.00× (18px)</span></label>
             <input type="range" id="rngRingGlowSize" min="6" max="36" step="2" value="18" />
           </div>
 
@@ -1795,11 +1795,11 @@
             <input type="range" id="rngInitGap" min="-180" max="180" step="5" value="-45" />
           </div>
           <div class="field">
-            <label>角色基础半径（px，基于1080） <span class="val" id="valSpriteSize">58</span></label>
+            <label>角色基础半径（基于1080） <span class="val" id="valSpriteSize">1.00× (58px)</span></label>
             <input type="range" id="rngSpriteSize" min="16" max="140" step="1" value="58" />
           </div>
           <div class="field">
-            <label>圆环粗细（px） <span class="val" id="valRingWidth">12</span></label>
+            <label>圆环粗细 <span class="val" id="valRingWidth">1.00× (12px)</span></label>
             <input type="range" id="rngRingWidth" min="4" max="30" step="1" value="12" />
           </div>
         </div>
@@ -1855,7 +1855,13 @@
           </label>
           <div class="field-row" style="align-items:center;">
             <span id="cacheStatusLabel" style="font-size:11.5px;color:var(--text-muted);">本地缓存已就绪</span>
-            <button type="button" id="btnFactoryReset" class="btn-sm">⚠ 恢复出厂并清空缓存</button>
+            <button type="button" id="btnResetParamsOnly" class="btn-sm">↻ 仅重置参数（保留素材）</button>
+          </div>
+          <div class="field">
+            <button type="button" id="btnFactoryReset" class="btn-sm">⚠ 恢复出厂并清空全部缓存（含素材）</button>
+          </div>
+          <div class="sub-note" style="padding:6px 9px;font-size:11px;">
+            小技巧：<strong>双击任意滑块</strong>可单独将该项一键恢复为默认值。
           </div>
           <hr style="border:none;border-top:1px solid var(--border);margin:2px 0;" />
           <div class="drop-zone" id="dropJson">
@@ -6113,13 +6119,19 @@
           saveAssetSlotToDB("sprites");
           showToast("已恢复默认粉白圆球");
         });
+        function fmtPxMul(val, baseVal) {
+          const mul = baseVal > 0 ? val / baseVal : 1;
+          return `${mul.toFixed(2)}× (${Math.round(val)}px)`;
+        }
+
         function applyRingRadius(val) {
           config.ringRadius = Math.max(160, Math.min(490, Number(val) || RING_R));
           const rounded = Math.round(config.ringRadius);
+          const lbl = fmtPxMul(config.ringRadius, RING_R);
           el("rngRingRadius").value = String(rounded);
-          el("valRingRadius").textContent = `${rounded} px`;
+          el("valRingRadius").textContent = lbl;
           el("rngRingRadiusQuick").value = String(rounded);
-          el("valRingRadiusQuick").textContent = `${rounded} px`;
+          el("valRingRadiusQuick").textContent = lbl;
           curBaseRingR = config.ringRadius;
           updateRingLayerRadiiAndSpeeds();
           markRhythmCustom();
@@ -6129,10 +6141,11 @@
 
         function applyBaseRadius(val) {
           config.spriteRadius = Math.max(16, Math.min(140, Number(val) || 58));
+          const lbl = fmtPxMul(config.spriteRadius, DEFAULT_CONFIG.spriteRadius);
           el("rngSpriteSize").value = String(config.spriteRadius);
-          el("valSpriteSize").textContent = String(config.spriteRadius);
+          el("valSpriteSize").textContent = lbl;
           el("rngBaseRadiusQuick").value = String(config.spriteRadius);
-          el("valBaseRadiusQuick").textContent = `${config.spriteRadius} px`;
+          el("valBaseRadiusQuick").textContent = lbl;
           el("valHitboxScale").textContent = `${Number(config.hitboxScale).toFixed(2)}× (${Math.round(getEffectiveHitboxRadius(1))}px)`;
           syncLiveBallRadii();
           markRhythmCustom();
@@ -6387,7 +6400,7 @@
         el("chkRingGlow").addEventListener("change", (e) => (config.ringGlow = e.target.checked));
         el("rngRingGlowSize").addEventListener("input", (e) => {
           config.ringGlowSize = Number(e.target.value);
-          el("valRingGlowSize").textContent = `${config.ringGlowSize} px`;
+          el("valRingGlowSize").textContent = fmtPxMul(config.ringGlowSize, DEFAULT_CONFIG.ringGlowSize);
         });
 
         // Behavior & end rules
@@ -6472,8 +6485,8 @@
           ["rngRingSpeed", "valRingSpeed", "ringSpeedDeg", (v) => `${v}°/s`],
           ["rngGapAngle", "valGapAngle", "gapAngleDeg", (v) => `${v}°`],
           ["rngInitGap", "valInitGap", "initGapDeg", (v) => `${v}°`],
-          ["rngSpriteSize", "valSpriteSize", "spriteRadius", (v) => String(v)],
-          ["rngRingWidth", "valRingWidth", "ringWidth", (v) => String(v)],
+          ["rngSpriteSize", "valSpriteSize", "spriteRadius", (v) => fmtPxMul(v, DEFAULT_CONFIG.spriteRadius)],
+          ["rngRingWidth", "valRingWidth", "ringWidth", (v) => fmtPxMul(v, DEFAULT_CONFIG.ringWidth)],
         ];
         rangeBindings.forEach(([id, labelId, key, fmt]) => {
           el(id).addEventListener("input", (e) => {
@@ -6513,6 +6526,39 @@
             updateCacheStatus("已暂停自动记忆");
           }
         });
+        // Reset parameters only (preserve all imported sprites, bg & audio assets)
+        el("btnResetParamsOnly").addEventListener("click", () => {
+          const keepAutoSave = config.autoSave;
+          Object.assign(config, DEFAULT_CONFIG);
+          config.autoSave = keepAutoSave;
+          bgCacheKey = "";
+          syncControlsFromConfig();
+          saveConfigNow();
+          applyCanvasLayout(false);
+          resetSim(!config.pauseOnReset);
+          showToast("已恢复全部默认参数（已导入的贴图与音频已保留）");
+        });
+
+        // Double-click any range slider to reset it to its factory default value
+        document.querySelectorAll('.controls-panel input[type="range"]').forEach((slider) => {
+          const defaultVal = slider.getAttribute("value");
+          if (defaultVal === null) return;
+          slider.title = "双击恢复默认值";
+          slider.addEventListener("dblclick", () => {
+            if (slider.id === "rngRingRadius" || slider.id === "rngRingRadiusQuick") {
+              applyRingRadius(DEFAULT_CONFIG.ringRadius);
+              scheduleSaveConfig();
+              showToast(`已恢复圆环大小默认：${fmtPxMul(DEFAULT_CONFIG.ringRadius, RING_R)}`);
+              return;
+            }
+            slider.value = defaultVal;
+            slider.dispatchEvent(new Event("input", { bubbles: true }));
+            const fieldLabel = slider.closest(".field")?.querySelector("label");
+            const valText = fieldLabel?.querySelector(".val")?.textContent || defaultVal;
+            showToast(`已恢复默认值：${valText}`);
+          });
+        });
+
         el("btnFactoryReset").addEventListener("click", async () => {
           const btn = el("btnFactoryReset");
           if (!isFactoryResetArmed) {
@@ -6621,12 +6667,13 @@
         el("rngHitboxScale").value = config.hitboxScale;
         el("valHitboxScale").textContent = `${Number(config.hitboxScale).toFixed(2)}× (${Math.round(getEffectiveHitboxRadius(1))}px)`;
         el("rngBaseRadiusQuick").value = config.spriteRadius;
-        el("valBaseRadiusQuick").textContent = `${config.spriteRadius} px`;
+        el("valBaseRadiusQuick").textContent = `${(config.spriteRadius / DEFAULT_CONFIG.spriteRadius).toFixed(2)}× (${Math.round(config.spriteRadius)}px)`;
         const rr = Math.round(Number(config.ringRadius) || RING_R);
+        const rrLbl = `${((Number(config.ringRadius) || RING_R) / RING_R).toFixed(2)}× (${rr}px)`;
         el("rngRingRadius").value = String(rr);
-        el("valRingRadius").textContent = `${rr} px`;
+        el("valRingRadius").textContent = rrLbl;
         el("rngRingRadiusQuick").value = String(rr);
-        el("valRingRadiusQuick").textContent = `${rr} px`;
+        el("valRingRadiusQuick").textContent = rrLbl;
         el("chkShowHitbox").checked = !!config.showHitbox;
 
         el("ringLayerCount").value = String(config.ringLayerCount);
@@ -6653,7 +6700,7 @@
         el("chkRingEscapeFx").checked = !!config.ringEscapeFx;
         el("chkRingGlow").checked = !!config.ringGlow;
         el("rngRingGlowSize").value = config.ringGlowSize;
-        el("valRingGlowSize").textContent = `${config.ringGlowSize} px`;
+        el("valRingGlowSize").textContent = `${(config.ringGlowSize / DEFAULT_CONFIG.ringGlowSize).toFixed(2)}× (${Math.round(config.ringGlowSize)}px)`;
 
         el("motionMode").value = config.motionMode;
         el("endMode").value = config.endMode;
@@ -6743,9 +6790,9 @@
         el("rngInitGap").value = config.initGapDeg;
         el("valInitGap").textContent = `${config.initGapDeg}°`;
         el("rngSpriteSize").value = config.spriteRadius;
-        el("valSpriteSize").textContent = String(config.spriteRadius);
+        el("valSpriteSize").textContent = `${(config.spriteRadius / DEFAULT_CONFIG.spriteRadius).toFixed(2)}× (${Math.round(config.spriteRadius)}px)`;
         el("rngRingWidth").value = config.ringWidth;
-        el("valRingWidth").textContent = String(config.ringWidth);
+        el("valRingWidth").textContent = `${(config.ringWidth / DEFAULT_CONFIG.ringWidth).toFixed(2)}× (${Math.round(config.ringWidth)}px)`;
 
         reconnectAudioGraph();
         updateAudioStatusUI();
