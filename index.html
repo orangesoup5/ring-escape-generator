@@ -932,7 +932,7 @@
       <div class="stage-header">
         <div class="brand">
           <h1>旋转缺口圆环逃离生成器</h1>
-          <p>v3.0 · 零外部依赖离线版 · 1:1 / 9:16 高清 · 四轨混音 · 多环变体 · 自动记忆</p>
+          <p>v3.1 · 零外部依赖离线版 · 1:1 / 9:16 高清 · 独立碰撞箱与圆环大小 · 自动记忆</p>
         </div>
         <div id="statusPill" class="status-pill">
           <span class="status-dot"></span>
@@ -1096,6 +1096,10 @@
               <input type="color" id="colorRing" value="#111111" />
             </div>
           </div>
+          <div class="field">
+            <label>圆环大小（半径，px） <span class="val" id="valRingRadiusQuick">383 px</span></label>
+            <input type="range" id="rngRingRadiusQuick" min="160" max="490" step="1" value="383" />
+          </div>
         </div>
       </details>
 
@@ -1202,8 +1206,18 @@
               </select>
             </div>
             <div class="field">
+              <label>角色基础半径 <span class="val" id="valBaseRadiusQuick">58 px</span></label>
+              <input type="range" id="rngBaseRadiusQuick" min="16" max="140" step="1" value="58" />
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
               <label>贴图视觉缩放 <span class="val" id="valSpriteScale">1.00×</span></label>
-              <input type="range" id="rngSpriteScale" min="0.60" max="2.00" step="0.05" value="1.00" />
+              <input type="range" id="rngSpriteScale" min="0.40" max="2.50" step="0.05" value="1.00" />
+            </div>
+            <div class="field">
+              <label>碰撞箱大小缩放 <span class="val" id="valHitboxScale">1.00× (58px)</span></label>
+              <input type="range" id="rngHitboxScale" min="0.35" max="1.80" step="0.05" value="1.00" />
             </div>
           </div>
           <label class="check-row">
@@ -1598,6 +1612,10 @@
       <details class="section" data-tab="fx" open>
         <summary>圆环视觉、拖尾与微粒特效</summary>
         <div class="section-body">
+          <div class="field">
+            <label>圆环大小（半径，px） <span class="val" id="valRingRadius">383 px</span></label>
+            <input type="range" id="rngRingRadius" min="160" max="490" step="1" value="383" />
+          </div>
           <div class="field-row">
             <div class="field">
               <label for="ringStyle">圆环描边样式</label>
@@ -1777,8 +1795,8 @@
             <input type="range" id="rngInitGap" min="-180" max="180" step="5" value="-45" />
           </div>
           <div class="field">
-            <label>角色半径（px，基于1080） <span class="val" id="valSpriteSize">58</span></label>
-            <input type="range" id="rngSpriteSize" min="28" max="95" step="2" value="58" />
+            <label>角色基础半径（px，基于1080） <span class="val" id="valSpriteSize">58</span></label>
+            <input type="range" id="rngSpriteSize" min="16" max="140" step="1" value="58" />
           </div>
           <div class="field">
             <label>圆环粗细（px） <span class="val" id="valRingWidth">12</span></label>
@@ -2155,6 +2173,7 @@
         circleClip: false,
         spriteFitMode: "contain",
         spriteScale: 1.0,
+        hitboxScale: 1.0,
         showHitbox: false,
         // Behavior & end rules
         motionMode: "upright",
@@ -2246,6 +2265,7 @@
         gapAngleDeg: 62,
         initGapDeg: -45,
         spriteRadius: 58,
+        ringRadius: RING_R,
         ringWidth: 12,
         exportRes: 1080,
         exportFps: 60,
@@ -3459,7 +3479,7 @@
       function initRingLayers() {
         const count = Math.max(1, Math.min(3, Number(config.ringLayerCount) || 1));
         const ratios = getLayerRadiusRatios(count);
-        curBaseRingR = RING_R;
+        curBaseRingR = Math.max(120, Math.min(500, Number(config.ringRadius) || RING_R));
         curGapAngleDeg = Number(config.gapAngleDeg) || 62;
         curSpeedMag = Math.abs(Number(config.ringSpeedDeg) || 0);
         curSpeedSign = (Number(config.ringSpeedDeg) || 0) < 0 ? -1 : 1;
@@ -3599,6 +3619,18 @@
         }
       }
 
+      function getEffectiveHitboxRadius(scaleFactor = 1) {
+        const hs = Math.max(0.35, Math.min(1.8, Number(config.hitboxScale) || 1));
+        return Math.max(10, config.spriteRadius * hs * scaleFactor);
+      }
+
+      function syncLiveBallRadii() {
+        for (const b of balls) {
+          const sf = config.ballSizeMode === "fixed" ? 1.0 : (b.scaleFactor || 1.0);
+          b.r = getEffectiveHitboxRadius(sf);
+        }
+      }
+
       function createBall(x, y, vx, vy, popIn = false, scaleOverride = null) {
         const spawnAge = popIn ? 0 : 1;
         let sf = 1.0;
@@ -3609,7 +3641,7 @@
         } else if (config.ballSizeMode === "shrink_new" || config.ballSizeMode === "shrink_all") {
           sf = curBallScale;
         }
-        const radius = Math.max(14, config.spriteRadius * sf);
+        const radius = getEffectiveHitboxRadius(sf);
         return {
           id: nextBallId++,
           x,
@@ -3649,9 +3681,9 @@
 
       // Physics-only rng() calls inside spawnInsideSafe (must match deterministic seed scan)
       function spawnInsideSafe() {
-        const innerR = ringLayers.length > 0 ? ringLayers[0].r : RING_R;
+        const innerR = ringLayers.length > 0 ? ringLayers[0].r : (Number(config.ringRadius) || RING_R);
         const sf = (config.ballSizeMode === "shrink_new" || config.ballSizeMode === "shrink_all") ? curBallScale : 1.0;
-        const r = Math.max(14, config.spriteRadius * sf);
+        const r = getEffectiveHitboxRadius(sf);
         const maxDist = Math.max(10, innerR - config.ringWidth * 0.5 - r * 1.45);
         let bestX = ringCx;
         let bestY = ringCy - innerR * 0.1;
@@ -3692,7 +3724,7 @@
           curGapAngleDeg = Math.max(18, Math.min(150, curGapAngleDeg + Number(config.dynGapStep)));
         }
         if (config.dynRadiusStep !== 0) {
-          curBaseRingR = Math.max(185, Math.min(430, curBaseRingR + Number(config.dynRadiusStep)));
+          curBaseRingR = Math.max(100, Math.min(500, curBaseRingR + Number(config.dynRadiusStep)));
         }
         if (config.ballShrinkPct > 0 && (config.ballSizeMode === "shrink_new" || config.ballSizeMode === "shrink_all")) {
           const factor = Math.max(0.88, 1 - Number(config.ballShrinkPct) / 100);
@@ -3700,7 +3732,7 @@
           if (config.ballSizeMode === "shrink_all") {
             for (const b of balls) {
               b.scaleFactor = curBallScale;
-              b.r = Math.max(14, config.spriteRadius * b.scaleFactor);
+              b.r = getEffectiveHitboxRadius(b.scaleFactor);
             }
           }
         }
@@ -3947,9 +3979,9 @@
           const crossedEvents = []; // { ball, layerIdx, isOuter }
           for (const b of balls) {
             if (config.ballSizeMode === "fixed") {
-              b.r = config.spriteRadius;
+              b.r = getEffectiveHitboxRadius(1.0);
             } else {
-              b.r = Math.max(14, config.spriteRadius * (b.scaleFactor || 1));
+              b.r = getEffectiveHitboxRadius(b.scaleFactor || 1);
             }
             b.vy += config.gravity * subDt;
             b.x += b.vx * subDt;
@@ -4544,18 +4576,21 @@
       }
 
       function drawEntityVisual(b) {
+        const sf = config.ballSizeMode === "fixed" ? 1.0 : (b.scaleFactor || 1.0);
+        const visualBaseR = Math.max(10, config.spriteRadius * sf);
+        const vScale = Math.max(0.4, Math.min(2.5, Number(config.spriteScale) || 1));
         if (b.sprite && b.sprite.img.complete && b.sprite.img.naturalWidth > 0) {
           const img = b.sprite.img;
           if (config.circleClip) {
             ctx.beginPath();
-            ctx.arc(0, 0, b.r, 0, Math.PI * 2);
+            ctx.arc(0, 0, visualBaseR * vScale, 0, Math.PI * 2);
             ctx.closePath();
             ctx.clip();
           }
           const iw = img.naturalWidth;
           const ih = img.naturalHeight;
           const aspect = iw / ih;
-          const baseD = b.r * 2;
+          const baseD = visualBaseR * 2;
           let dw = baseD;
           let dh = baseD;
           if (config.spriteFitMode === "cover") {
@@ -4569,12 +4604,11 @@
             if (aspect > 1) dh = dw / aspect;
             else dw = dh * aspect;
           }
-          const vScale = Math.max(0.6, Math.min(2.0, Number(config.spriteScale) || 1));
           dw *= vScale;
           dh *= vScale;
           ctx.drawImage(img, -dw * 0.5, -dh * 0.5, dw, dh);
         } else {
-          drawDefaultOrb(b.r, b.hueShift);
+          drawDefaultOrb(visualBaseR * vScale, b.hueShift);
         }
       }
 
@@ -5224,7 +5258,10 @@
         config.bgDim = Math.max(-50, Math.min(50, Number(config.bgDim) || 0));
         config.chromaCleanEdges = typeof parsed.chromaCleanEdges === "boolean" ? parsed.chromaCleanEdges : true;
         config.spriteFitMode = ["contain", "area", "cover"].includes(config.spriteFitMode) ? config.spriteFitMode : "contain";
-        config.spriteScale = Math.max(0.6, Math.min(2.0, Number(config.spriteScale) || 1));
+        config.spriteScale = Math.max(0.4, Math.min(2.5, Number(config.spriteScale) || 1));
+        config.hitboxScale = Math.max(0.35, Math.min(1.8, Number(config.hitboxScale) || 1));
+        config.spriteRadius = Math.max(16, Math.min(140, Number(config.spriteRadius) || 58));
+        config.ringRadius = Math.max(160, Math.min(490, Number(config.ringRadius) || RING_R));
         config.showHitbox = !!config.showHitbox;
         config.ringStyle = ["solid", "gradient", "rainbow"].includes(config.ringStyle) ? config.ringStyle : "solid";
         config.ringEscapeFx = typeof parsed.ringEscapeFx === "boolean" ? parsed.ringEscapeFx : true;
@@ -6076,6 +6113,32 @@
           saveAssetSlotToDB("sprites");
           showToast("已恢复默认粉白圆球");
         });
+        function applyRingRadius(val) {
+          config.ringRadius = Math.max(160, Math.min(490, Number(val) || RING_R));
+          const rounded = Math.round(config.ringRadius);
+          el("rngRingRadius").value = String(rounded);
+          el("valRingRadius").textContent = `${rounded} px`;
+          el("rngRingRadiusQuick").value = String(rounded);
+          el("valRingRadiusQuick").textContent = `${rounded} px`;
+          curBaseRingR = config.ringRadius;
+          updateRingLayerRadiiAndSpeeds();
+          markRhythmCustom();
+        }
+        el("rngRingRadius").addEventListener("input", (e) => applyRingRadius(e.target.value));
+        el("rngRingRadiusQuick").addEventListener("input", (e) => applyRingRadius(e.target.value));
+
+        function applyBaseRadius(val) {
+          config.spriteRadius = Math.max(16, Math.min(140, Number(val) || 58));
+          el("rngSpriteSize").value = String(config.spriteRadius);
+          el("valSpriteSize").textContent = String(config.spriteRadius);
+          el("rngBaseRadiusQuick").value = String(config.spriteRadius);
+          el("valBaseRadiusQuick").textContent = `${config.spriteRadius} px`;
+          el("valHitboxScale").textContent = `${Number(config.hitboxScale).toFixed(2)}× (${Math.round(getEffectiveHitboxRadius(1))}px)`;
+          syncLiveBallRadii();
+          markRhythmCustom();
+        }
+        el("rngBaseRadiusQuick").addEventListener("input", (e) => applyBaseRadius(e.target.value));
+
         el("spritePickMode").addEventListener("change", (e) => (config.spritePickMode = e.target.value));
         el("chkCircleClip").addEventListener("change", (e) => (config.circleClip = e.target.checked));
         el("spriteFitMode").addEventListener("change", (e) => (config.spriteFitMode = e.target.value));
@@ -6083,6 +6146,12 @@
           const v = Number(e.target.value);
           config.spriteScale = v;
           el("valSpriteScale").textContent = `${v.toFixed(2)}×`;
+        });
+        el("rngHitboxScale").addEventListener("input", (e) => {
+          const v = Number(e.target.value);
+          config.hitboxScale = v;
+          el("valHitboxScale").textContent = `${v.toFixed(2)}× (${Math.round(getEffectiveHitboxRadius(1))}px)`;
+          syncLiveBallRadii();
         });
         el("chkShowHitbox").addEventListener("change", (e) => (config.showHitbox = e.target.checked));
 
@@ -6414,6 +6483,7 @@
             if (key === "gapAngleDeg") curGapAngleDeg = val;
             if (key === "ringSpeedDeg") { curSpeedMag = Math.abs(val); curSpeedSign = val < 0 ? -1 : 1; updateRingLayerRadiiAndSpeeds(); }
             if (key === "initGapDeg" && simTime < 0.2) initRingLayers();
+            if (key === "spriteRadius") applyBaseRadius(val);
             markRhythmCustom();
           });
         });
@@ -6548,6 +6618,15 @@
         el("spriteFitMode").value = config.spriteFitMode;
         el("rngSpriteScale").value = config.spriteScale;
         el("valSpriteScale").textContent = `${Number(config.spriteScale).toFixed(2)}×`;
+        el("rngHitboxScale").value = config.hitboxScale;
+        el("valHitboxScale").textContent = `${Number(config.hitboxScale).toFixed(2)}× (${Math.round(getEffectiveHitboxRadius(1))}px)`;
+        el("rngBaseRadiusQuick").value = config.spriteRadius;
+        el("valBaseRadiusQuick").textContent = `${config.spriteRadius} px`;
+        const rr = Math.round(Number(config.ringRadius) || RING_R);
+        el("rngRingRadius").value = String(rr);
+        el("valRingRadius").textContent = `${rr} px`;
+        el("rngRingRadiusQuick").value = String(rr);
+        el("valRingRadiusQuick").textContent = `${rr} px`;
         el("chkShowHitbox").checked = !!config.showHitbox;
 
         el("ringLayerCount").value = String(config.ringLayerCount);
