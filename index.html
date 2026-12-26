@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>旋转缺口圆环逃离生成器 v3.5（零依赖离线版）</title>
+  <title>旋转缺口圆环逃离生成器 v3.6（零依赖离线版）</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ffffff'/%3E%3Cpath d='M48 16 A22 22 0 1 1 32 10' fill='none' stroke='%23111827' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%23ff8fb1' stroke='%23e60012' stroke-width='2'/%3E%3C/svg%3E" />
   <style>
     :root {
@@ -1026,7 +1026,7 @@
       <div class="stage-header">
         <div class="brand">
           <h1>旋转缺口圆环逃离生成器</h1>
-          <p>v3.5 · 零外部依赖离线版 · 可调下落延迟 · 进度条倍速 · 自动匹配种子</p>
+          <p>v3.6 · 零外部依赖离线版 · 独立音轨防吞音 · 可调下落延迟 · 进度条倍速</p>
         </div>
         <div id="statusPill" class="status-pill">
           <span class="status-dot"></span>
@@ -1370,16 +1370,23 @@
           </div>
 
           <div class="field">
-            <label for="introAudioMode">入场音频触发时机</label>
+            <label for="introAudioMode">入场音频触发与叠音策略</label>
             <select id="introAudioMode">
-              <option value="on_start" selected>开始 / 循环重置瞬间播放（与后续撞墙叠音）</option>
-              <option value="first_hit">首次碰撞 / 逃离时替代主音频播放</option>
-              <option value="start_exclusive">开场播放，播完后再启用主音频池</option>
+              <option value="on_start" selected>开始 / 重置瞬间播放（与碰撞·逃离音正常叠音）</option>
+              <option value="start_mute_collision">开场播放，播完前仅屏蔽碰撞音（保留逃离音）</option>
+              <option value="first_hit">首次碰撞时触发入场音（不吞逃离音）</option>
+              <option value="start_exclusive">开场播放，播完前屏蔽全部碰撞与逃离音</option>
             </select>
           </div>
-          <div class="field">
-            <label>小球开始下落延迟（不打断入场音） <span class="val" id="valIntroHoldSecQuick">0.30 s</span></label>
-            <input type="range" id="rngIntroHoldSecQuick" min="0" max="3" step="0.05" value="0.30" />
+          <div class="field-row">
+            <div class="field">
+              <label>入场音量 <span class="val" id="valIntroVol">95%</span></label>
+              <input type="range" id="rngIntroVol" min="0" max="150" step="5" value="95" />
+            </div>
+            <div class="field">
+              <label>开始下落延迟 <span class="val" id="valIntroHoldSecQuick">0.30 s</span></label>
+              <input type="range" id="rngIntroHoldSecQuick" min="0" max="3" step="0.05" value="0.30" />
+            </div>
           </div>
           <label class="check-row">
             <input type="checkbox" id="chkIntroHoldSpinRingQuick" />
@@ -2062,7 +2069,7 @@
   <div id="globalDropOverlay" class="global-drop-overlay" aria-hidden="true">
     <div class="global-drop-card">
       <h3>松开鼠标即可导入素材</h3>
-      <p>自动识别：图片 → 角色贴图 · 音频 → 碰撞音频池 · JSON → 参数配置<br />也可以精准拖到右侧对应的贴图 / 入场音频 / 微粒虚线框内</p>
+      <p>自动识别：图片 → 角色贴图 · 文件名含「入场/逃离/BGM/突破」自动归入对应音轨（其余音频 → 碰撞池） · JSON → 配置/主题包<br />也可以精准拖到右侧对应的虚线框内</p>
     </div>
   </div>
 
@@ -2147,6 +2154,8 @@
           gapAngleDeg: 62,
           initGapDeg: -45,
           spriteRadius: 58,
+          hitboxScale: 1.0,
+          ringRadius: RING_R,
           ringWidth: 12,
         },
         classic_loop: {
@@ -2165,6 +2174,8 @@
           gapAngleDeg: 62,
           initGapDeg: -45,
           spriteRadius: 58,
+          hitboxScale: 1.0,
+          ringRadius: RING_R,
           ringWidth: 12,
         },
         short_video_stop: {
@@ -2183,6 +2194,8 @@
           gapAngleDeg: 62,
           initGapDeg: -45,
           spriteRadius: 58,
+          hitboxScale: 1.0,
+          ringRadius: RING_R,
           ringWidth: 12,
         },
         fast_frenzy: {
@@ -2201,6 +2214,8 @@
           gapAngleDeg: 74,
           initGapDeg: -45,
           spriteRadius: 54,
+          hitboxScale: 1.0,
+          ringRadius: RING_R,
           ringWidth: 12,
         },
         chill_watch: {
@@ -2219,6 +2234,8 @@
           gapAngleDeg: 58,
           initGapDeg: -45,
           spriteRadius: 58,
+          hitboxScale: 1.0,
+          ringRadius: RING_R,
           ringWidth: 12,
         },
       };
@@ -2410,6 +2427,7 @@
         // Global audio settings
         audioOverflowMode: "drop_new",
         introAudioMode: "on_start",
+        introVolume: 0.95,
         volume: 0.9,
         audioAutoTrim: true,
         audioAutoNorm: true,
@@ -3218,6 +3236,7 @@
       let headlessSim = false;
       let autoSeedCancel = null;
       let autoSeedBatchOffset = 1;
+      let lastAutoSeedResults = [];
       let simTime = 0;
       let escapedTotal = 0;
       let running = false;
@@ -3237,8 +3256,10 @@
 
       // Web Audio state
       let audioCtx = null;
-      let voiceBus = null;
-      let compressorNode = null;
+      let voiceBus = null; // Collision voice bus (wall & ball bounces)
+      let priorityVoiceBus = null; // Priority event bus (intro, escape, milestone — never ducked by collision compressor)
+      let compressorNode = null; // Tames dense collision chorus
+      let peakLimiterNode = null; // Transparent brickwall safety limiter (-1.5 dB) on summed voices
       let masterGain = null;
       let bgmGain = null;
       let bgmDuckGain = null;
@@ -3260,9 +3281,12 @@
       const synthNotes = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66];
 
       function isAllAudioMuted() {
+        const hasIntro = !!(introAudioEntry && config.introVolume > 0);
+        const hasEscape = !!(config.escapeAudioEnabled && config.escapeVolume > 0);
+        const hasCollision = !!(config.collisionAudioMode !== "mute" && config.collisionVolume > 0);
         const hasBgm = !!(bgmAudioEntry && config.bgmEnabled && config.bgmVolume > 0);
         const hasMs = !!(config.milestoneEnabled && config.milestoneVolume > 0);
-        return config.volume <= 0 || (config.collisionAudioMode === "mute" && !config.escapeAudioEnabled && !introAudioEntry && !hasBgm && !hasMs);
+        return config.volume <= 0 || (!hasCollision && !hasEscape && !hasIntro && !hasBgm && !hasMs);
       }
 
       function updateAudioStatusUI() {
@@ -3304,12 +3328,19 @@
           if (!AC) return null;
           audioCtx = new AC();
           voiceBus = audioCtx.createGain();
+          priorityVoiceBus = audioCtx.createGain();
           compressorNode = audioCtx.createDynamicsCompressor();
-          compressorNode.threshold.value = -12;
-          compressorNode.knee.value = 10;
-          compressorNode.ratio.value = 14;
-          compressorNode.attack.value = 0.002;
-          compressorNode.release.value = 0.1;
+          compressorNode.threshold.value = -10;
+          compressorNode.knee.value = 8;
+          compressorNode.ratio.value = 8;
+          compressorNode.attack.value = 0.003;
+          compressorNode.release.value = 0.09;
+          peakLimiterNode = audioCtx.createDynamicsCompressor();
+          peakLimiterNode.threshold.value = -1.5;
+          peakLimiterNode.knee.value = 3;
+          peakLimiterNode.ratio.value = 18;
+          peakLimiterNode.attack.value = 0.001;
+          peakLimiterNode.release.value = 0.045;
           masterGain = audioCtx.createGain();
           masterGain.gain.value = config.volume;
 
@@ -3384,17 +3415,22 @@
       function reconnectAudioGraph() {
         if (!audioCtx) return;
         try { voiceBus.disconnect(); } catch (_) {}
+        try { if (priorityVoiceBus) priorityVoiceBus.disconnect(); } catch (_) {}
         try { compressorNode.disconnect(); } catch (_) {}
+        try { if (peakLimiterNode) peakLimiterNode.disconnect(); } catch (_) {}
         try { bgmGain.disconnect(); } catch (_) {}
         try { bgmDuckGain.disconnect(); } catch (_) {}
         try { masterGain.disconnect(); } catch (_) {}
         try { analyserNode.disconnect(); } catch (_) {}
 
-        if (config.limiter) {
+        if (config.limiter && peakLimiterNode) {
           voiceBus.connect(compressorNode);
-          compressorNode.connect(masterGain);
+          compressorNode.connect(peakLimiterNode);
+          if (priorityVoiceBus) priorityVoiceBus.connect(peakLimiterNode);
+          peakLimiterNode.connect(masterGain);
         } else {
           voiceBus.connect(masterGain);
+          if (priorityVoiceBus) priorityVoiceBus.connect(masterGain);
         }
         if (bgmGain && bgmDuckGain) {
           bgmGain.gain.value = config.bgmVolume;
@@ -3412,13 +3448,14 @@
       }
 
       function isAudioSuppressedForPreview() {
-        return headlessSim || isScrubbing || (!isRecording() && playbackSpeed >= 2 && config.muteFastForward);
+        return headlessSim || isScrubbing || (running && !isRecording() && playbackSpeed >= 2 && config.muteFastForward);
       }
 
       // Independent looping BGM controls (B3)
-      function startBgm(fromStart = false) {
-        if (!bgmAudioEntry || !bgmAudioEntry.buffer || !config.bgmEnabled) return false;
-        if (isAudioSuppressedForPreview()) return false;
+      function startBgm(fromStart = false, opts = {}) {
+        const force = !!opts.force;
+        if (!bgmAudioEntry || !bgmAudioEntry.buffer || (!force && !config.bgmEnabled)) return false;
+        if (!force && isAudioSuppressedForPreview()) return false;
         if (!audioCtx || audioCtx.state !== "running") return false;
         if (fromStart) bgmPauseOffset = 0;
         if (bgmSourceNode) {
@@ -3440,6 +3477,8 @@
             bgmSourceNode = null;
             bgmPlaying = false;
             if (!src.loop) bgmPauseOffset = 0;
+            const tb = el("btnTestBgm");
+            if (tb) tb.textContent = "试听";
           }
         };
         bgmGain.gain.setValueAtTime(config.bgmVolume, audioCtx.currentTime);
@@ -3635,43 +3674,49 @@
         return c;
       }
 
+      function fadeOutAndDisposeVoice(v, fadeSec = 0.02) {
+        if (!v) return;
+        v.cleaned = true;
+        const idx = activeVoicesList.indexOf(v);
+        if (idx !== -1) activeVoicesList.splice(idx, 1);
+        try {
+          if (audioCtx && audioCtx.state === "running" && fadeSec > 0) {
+            const now = audioCtx.currentTime;
+            v.gain.gain.cancelScheduledValues(now);
+            v.gain.gain.setValueAtTime(Math.max(0.0001, v.gain.gain.value), now);
+            v.gain.gain.linearRampToValueAtTime(0.0001, now + fadeSec);
+            v.src.stop(now + fadeSec + 0.005);
+            setTimeout(() => {
+              try { v.gain.disconnect(); } catch (_) {}
+            }, Math.ceil((fadeSec + 0.03) * 1000));
+            return;
+          }
+          v.src.stop();
+        } catch (_) {}
+        try { v.gain.disconnect(); } catch (_) {}
+      }
+
       function stealOldestVoice(channel = null, fadeSec = 0.02) {
         if (activeVoicesList.length === 0) return;
         const oldest = channel
           ? activeVoicesList.find((v) => v.channel === channel)
           : activeVoicesList[0];
         if (!oldest) return;
-        try {
-          if (audioCtx && audioCtx.state === "running") {
-            const now = audioCtx.currentTime;
-            oldest.gain.gain.cancelScheduledValues(now);
-            oldest.gain.gain.setValueAtTime(Math.max(0.0001, oldest.gain.gain.value), now);
-            oldest.gain.gain.linearRampToValueAtTime(0.0001, now + fadeSec);
-            oldest.src.stop(now + fadeSec + 0.005);
-          } else {
-            oldest.src.stop();
-          }
-        } catch (_) {}
-        oldest.cleanup();
+        fadeOutAndDisposeVoice(oldest, fadeSec);
       }
 
-      function stopAllVoices(fadeSec = 0.03) {
+      function stopVoicesInChannel(channel, fadeSec = 0.02) {
+        if (activeVoicesList.length === 0) return;
+        const snapshot = activeVoicesList.filter((v) => v.channel === channel);
+        for (const v of snapshot) fadeOutAndDisposeVoice(v, fadeSec);
+        updateAudioStatusUI();
+      }
+
+      function stopAllVoices(fadeSec = 0.03, preserveChannels = null) {
         const snapshot = activeVoicesList.slice();
-        activeVoicesList.length = 0;
-        const now = audioCtx ? audioCtx.currentTime : 0;
         for (const v of snapshot) {
-          v.cleaned = true;
-          try {
-            if (audioCtx && audioCtx.state === "running") {
-              v.gain.gain.cancelScheduledValues(now);
-              v.gain.gain.setValueAtTime(Math.max(0.0001, v.gain.gain.value), now);
-              v.gain.gain.linearRampToValueAtTime(0.0001, now + fadeSec);
-              v.src.stop(now + fadeSec + 0.005);
-            } else {
-              v.src.stop();
-            }
-          } catch (_) {}
-          try { v.gain.disconnect(); } catch (_) {}
+          if (preserveChannels && preserveChannels.has(v.channel)) continue;
+          fadeOutAndDisposeVoice(v, fadeSec);
         }
         updateAudioStatusUI();
       }
@@ -3727,13 +3772,14 @@
 
         const now = audioCtx.currentTime;
         const vol = Math.max(0, Math.min(1.5, config.milestoneVolume));
+        const targetBus = priorityVoiceBus || voiceBus;
         if (picked && picked.buffer) {
           const src = audioCtx.createBufferSource();
           src.buffer = picked.buffer;
           const g = audioCtx.createGain();
           g.gain.setValueAtTime(vol, now);
           src.connect(g);
-          g.connect(voiceBus);
+          g.connect(targetBus);
           registerVoice(src, g, "milestone");
           src.start(now);
           totalAudioTriggers++;
@@ -3751,7 +3797,7 @@
           g.gain.exponentialRampToValueAtTime(Math.max(0.002, 0.28 * vol), t + 0.015);
           g.gain.exponentialRampToValueAtTime(0.0008, t + 0.34);
           osc.connect(g);
-          g.connect(voiceBus);
+          g.connect(targetBus);
           registerVoice(osc, g, "milestone");
           osc.start(t);
           osc.stop(t + 0.36);
@@ -3762,20 +3808,23 @@
 
       function playIntroAudio(force = false) {
         if (!introAudioEntry || !introAudioEntry.buffer) return false;
-        if (!force && (isAudioSuppressedForPreview() || config.volume <= 0)) return false;
+        if (!force && (isAudioSuppressedForPreview() || config.volume <= 0 || config.introVolume <= 0)) return false;
         if (!audioCtx || audioCtx.state !== "running") return false;
 
+        stopVoicesInChannel("intro", 0.02);
         const now = audioCtx.currentTime;
         const src = audioCtx.createBufferSource();
         src.buffer = introAudioEntry.buffer;
         const g = audioCtx.createGain();
-        g.gain.setValueAtTime(1.0, now);
+        const baseVol = Math.max(0, Math.min(1.5, Number.isFinite(Number(config.introVolume)) ? Number(config.introVolume) : 0.95));
+        const hasFgEvent = !force && (countVoicesInChannel("escape") > 0 || countVoicesInChannel("milestone") > 0);
+        g.gain.setValueAtTime(hasFgEvent ? baseVol * 0.72 : baseVol, now);
         src.connect(g);
-        g.connect(voiceBus);
+        g.connect(priorityVoiceBus || voiceBus);
         registerVoice(src, g, "intro");
         src.start(now);
         totalAudioTriggers++;
-        if (!force && config.introAudioMode === "start_exclusive") {
+        if (!force && (config.introAudioMode === "start_exclusive" || config.introAudioMode === "start_mute_collision")) {
           introExclusiveUntilMs = performance.now() + introAudioEntry.buffer.duration * 1000;
         }
         return true;
@@ -3791,17 +3840,20 @@
           if (isAudioSuppressedForPreview()) return;
           if (config.volume <= 0) return;
           if (isEscape) {
-            if (!config.escapeAudioEnabled) return;
+            if (!config.escapeAudioEnabled || config.escapeVolume <= 0) return;
           } else {
-            if (config.collisionAudioMode === "mute") return;
+            if (config.collisionAudioMode === "mute" || config.collisionVolume <= 0) return;
             if (config.collisionAudioMode === "wall_only" && kind === "ball") return;
           }
-          if (introAudioEntry && config.introAudioMode === "start_exclusive" && performance.now() < introExclusiveUntilMs) {
-            return;
+          if (introAudioEntry && performance.now() < introExclusiveUntilMs) {
+            if (config.introAudioMode === "start_exclusive") return;
+            if (config.introAudioMode === "start_mute_collision" && !isEscape) return;
           }
           if (introAudioEntry && config.introAudioMode === "first_hit" && !introPlayedThisRun) {
             introPlayedThisRun = true;
-            if (playIntroAudio(false)) return;
+            const playedIntro = playIntroAudio(false);
+            // Never swallow an escape sound on first_hit — only replace wall/ball bounce
+            if (playedIntro && !isEscape) return;
           }
         }
         if (!audioCtx || audioCtx.state !== "running") return;
@@ -3869,7 +3921,7 @@
           const g = audioCtx.createGain();
           g.gain.setValueAtTime(finalGain, now);
           src.connect(g);
-          g.connect(voiceBus);
+          g.connect(isEscape ? (priorityVoiceBus || voiceBus) : voiceBus);
 
           const effectiveDur = picked.buffer.duration / rate;
           registerVoice(src, g, channel);
@@ -3888,23 +3940,24 @@
 
         // Default synthesized bounce/escape chime
         if (isEscape) {
-          const freqs = [783.99, 1046.5, 1318.5];
+          const freqs = [783.99, 1046.5, 1318.5, 1567.98];
           const overlapScale = force ? 1 : 1 / Math.pow(Math.max(1, concurrent), 0.25);
+          const targetBus = priorityVoiceBus || voiceBus;
           freqs.forEach((f, idx) => {
             const osc = audioCtx.createOscillator();
             const g = audioCtx.createGain();
-            osc.type = idx === 2 ? "sine" : "triangle";
-            const t = now + idx * 0.04;
+            osc.type = idx >= 2 ? "sine" : "triangle";
+            const t = now + idx * 0.036;
             osc.frequency.setValueAtTime(f * (pitchJitter ? 0.96 + Math.random() * 0.08 : 1), t);
-            const peak = Math.max(0.002, 0.24 * channelVol * overlapScale);
+            const peak = Math.max(0.002, (idx === 3 ? 0.26 : 0.36) * channelVol * overlapScale);
             g.gain.setValueAtTime(0.001, t);
-            g.gain.exponentialRampToValueAtTime(peak, t + 0.012);
-            g.gain.exponentialRampToValueAtTime(0.0008, t + 0.22);
+            g.gain.exponentialRampToValueAtTime(peak, t + 0.01);
+            g.gain.exponentialRampToValueAtTime(0.0008, t + 0.24);
             osc.connect(g);
-            g.connect(voiceBus);
+            g.connect(targetBus);
             registerVoice(osc, g, "escape");
             osc.start(t);
-            osc.stop(t + 0.24);
+            osc.stop(t + 0.26);
           });
         } else {
           const osc = audioCtx.createOscillator();
@@ -3932,6 +3985,9 @@
         get() {
           return {
             audioState: audioCtx ? audioCtx.state : "uninitialized",
+            loadedIntroAudio: !!introAudioEntry,
+            introAudioMode: config.introAudioMode,
+            introVolume: config.introVolume,
             loadedAudioCount: audioBuffers.length,
             loadedEscapeAudioCount: escapeAudioBuffers.length,
             loadedBgm: !!bgmAudioEntry,
@@ -4142,12 +4198,16 @@
         }
       }
 
-      function checkMilestones(count) {
+      function checkMilestones(count, silent = false) {
         if (!config.milestoneEnabled) return;
         const targets = parseMilestoneTargets();
         for (const t of targets) {
           if (count >= t && !triggeredMilestones.has(t)) {
             triggeredMilestones.add(t);
+            if (silent) {
+              if (config.milestonePickMode !== "random") milestoneOrderIdx++;
+              continue;
+            }
             triggerMilestoneEffects(t);
             break; // Play at most one milestone callout per spawn step
           }
@@ -4166,11 +4226,19 @@
         return 0;
       }
 
+      function shouldPlayIntroOnStart() {
+        return (
+          config.introAudioMode === "on_start" ||
+          config.introAudioMode === "start_mute_collision" ||
+          config.introAudioMode === "start_exclusive"
+        );
+      }
+
       function beginRunFromZero({ isRecStart = false } = {}) {
         introHoldRemaining = computeIntroHoldDuration();
         running = true;
         updateStatusUI();
-        if (introAudioEntry && (config.introAudioMode === "on_start" || config.introAudioMode === "start_exclusive")) {
+        if (introAudioEntry && shouldPlayIntroOnStart()) {
           introPlayedThisRun = true;
           playIntroAudio(false);
         }
@@ -4314,7 +4382,12 @@
       function resetSim(keepRunning = !config.pauseOnReset, opts = {}) {
         const skipAudio = !!opts.skipAudio;
         const isLoopReset = !!opts.isLoopReset;
-        stopAllVoices(0.03);
+        if (isLoopReset) {
+          // Preserve final escape & milestone voices across automatic loop boundaries so they never vanish under intro audio
+          stopAllVoices(0.03, new Set(["escape", "milestone"]));
+        } else {
+          stopAllVoices(0.03);
+        }
         if (!isLoopReset && (config.bgmResetMode === "always" || !keepRunning)) {
           if (!isRecording() && config.bgmResetMode === "always") stopBgm(true);
           else if (!keepRunning && !isRecording()) pauseBgm();
@@ -4352,7 +4425,7 @@
         updateStatusUI();
         if (running && !skipAudio) {
           introHoldRemaining = computeIntroHoldDuration();
-          if (introAudioEntry && (config.introAudioMode === "on_start" || config.introAudioMode === "start_exclusive")) {
+          if (introAudioEntry && shouldPlayIntroOnStart()) {
             introPlayedThisRun = true;
             playIntroAudio(false);
           }
@@ -4785,16 +4858,20 @@
 
               if (shouldSpawn) {
                 applyDynamicEscapeMutations();
-                const maxAllowed =
-                  config.endMode === "reset_count" || config.endMode === "pause_count"
-                    ? Math.max(config.countThreshold, config.safetyMax)
-                    : config.safetyMax;
+                const needsThresholdHeadroom =
+                  isHeadless ||
+                  config.endMode === "reset_count" ||
+                  config.endMode === "pause_count" ||
+                  (isRecording() && config.recAutoStopMode === "on_any_limit");
+                const maxAllowed = needsThresholdHeadroom
+                  ? Math.max(config.countThreshold, config.safetyMax)
+                  : config.safetyMax;
                 for (let k = 0; k < config.spawnCount; k++) {
                   if (balls.length < maxAllowed) {
                     spawnInsideSafe();
                   }
                 }
-                if (!isHeadless && !isScrub) checkMilestones(balls.length);
+                if (!isHeadless) checkMilestones(balls.length, isScrub);
 
                 if (!isHeadless && !isScrub) {
                   const checkCountLimit =
@@ -5034,13 +5111,15 @@
       }
 
       function renderAutoSeedResults(results) {
+        lastAutoSeedResults = Array.isArray(results) ? results : [];
         const box = el("autoSeedResults");
         if (!box) return;
         box.innerHTML = "";
-        results.forEach((r) => {
+        lastAutoSeedResults.forEach((r) => {
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "seed-chip" + (Number(config.seed) === r.seed ? " active" : "");
+          btn.dataset.seed = String(r.seed);
           const fe = r.firstEscapeTime !== null ? `首逃${r.firstEscapeTime.toFixed(2)}s` : "未逃离";
           const endTxt = r.timeToTarget !== null ? `${r.timeToTarget.toFixed(1)}s达${config.countThreshold}球` : `最高${r.peakCount}球`;
           btn.textContent = `Seed ${r.seed} · ${fe} · ${endTxt}`;
@@ -5051,7 +5130,6 @@
             markRhythmCustom();
             resetSim(!config.pauseOnReset);
             scheduleSaveConfig();
-            renderAutoSeedResults(results);
             showToast(`已切换匹配种子：Seed ${r.seed}`);
           };
           box.appendChild(btn);
@@ -5848,11 +5926,23 @@
         metricTime.textContent = `时间：${simTime.toFixed(1)}s`;
         metricFps.textContent = `FPS：${displayFps}`;
 
-        // Smooth BGM voice ducking (B3)
-        if (bgmDuckGain && audioCtx && audioCtx.state === "running") {
-          const shouldDuck = config.bgmDucking && activeVoicesList.length > 0;
-          const target = shouldDuck ? Math.max(0.1, 1 - config.bgmDuckAmount) : 1.0;
-          bgmDuckGain.gain.setTargetAtTime(target, audioCtx.currentTime, shouldDuck ? 0.025 : 0.2);
+        // Smooth BGM voice ducking (B3) & gentle intro micro-ducking when escape/milestone fires
+        if (audioCtx && audioCtx.state === "running") {
+          if (bgmDuckGain) {
+            const shouldDuck = config.bgmDucking && activeVoicesList.length > 0;
+            const target = shouldDuck ? Math.max(0.1, 1 - config.bgmDuckAmount) : 1.0;
+            bgmDuckGain.gain.setTargetAtTime(target, audioCtx.currentTime, shouldDuck ? 0.025 : 0.2);
+          }
+          if (activeVoicesList.length > 0) {
+            const baseIntroVol = Math.max(0, Math.min(1.5, Number.isFinite(Number(config.introVolume)) ? Number(config.introVolume) : 0.95));
+            const fgActive = countVoicesInChannel("escape") > 0 || countVoicesInChannel("milestone") > 0;
+            const introTarget = fgActive ? baseIntroVol * 0.72 : baseIntroVol;
+            for (const v of activeVoicesList) {
+              if (v.channel === "intro" && !v.cleaned) {
+                v.gain.gain.setTargetAtTime(introTarget, audioCtx.currentTime, fgActive ? 0.018 : 0.09);
+              }
+            }
+          }
         }
 
         // Sample live audio output level from AnalyserNode
@@ -6150,6 +6240,12 @@
       function syncSeedPresetUI() {
         const s = Number(config.seed);
         el("seedPreset").value = SEED_PRESET_IDS.has(s) ? String(s) : "custom";
+        const box = el("autoSeedResults");
+        if (box) {
+          box.querySelectorAll(".seed-chip").forEach((chip) => {
+            chip.classList.toggle("active", Number(chip.dataset.seed) === s);
+          });
+        }
       }
 
       function normalizeConfigObject(parsed) {
@@ -6240,7 +6336,16 @@
         config.audioPickMode = ["random_no_repeat", "random", "cycle"].includes(config.audioPickMode) ? config.audioPickMode : "random_no_repeat";
         config.escapePickMode = ["random_no_repeat", "random", "cycle"].includes(config.escapePickMode) ? config.escapePickMode : "random_no_repeat";
         config.audioOverflowMode = ["drop_new", "steal_oldest"].includes(config.audioOverflowMode) ? config.audioOverflowMode : "drop_new";
-        config.introAudioMode = ["on_start", "first_hit", "start_exclusive"].includes(config.introAudioMode) ? config.introAudioMode : "on_start";
+        const isPreV36Config = parsed.introVolume === undefined;
+        config.introVolume = Number.isFinite(Number(parsed.introVolume))
+          ? Math.max(0, Math.min(1.5, Number(parsed.introVolume)))
+          : 0.95;
+        if (isPreV36Config && parsed.introAudioMode === "start_exclusive") {
+          config.introAudioMode = "start_mute_collision";
+        }
+        config.introAudioMode = ["on_start", "start_mute_collision", "first_hit", "start_exclusive"].includes(config.introAudioMode)
+          ? config.introAudioMode
+          : "on_start";
         config.audioMaxDur = Number(config.audioMaxDur) || 0;
         config.escapeMaxDur = Number(config.escapeMaxDur) || 0;
         config.escapePitchJitter = !!config.escapePitchJitter;
@@ -6428,6 +6533,7 @@
           if (val === "custom") return;
           config.seed = Number(val);
           el("seedInput").value = String(config.seed);
+          syncSeedPresetUI();
           markRhythmCustom();
           resetSim(!config.pauseOnReset);
           showToast(`已切换精选种子：Seed ${config.seed}`);
@@ -6786,7 +6892,7 @@
           showToast("正在打包完整主题包…");
           const pack = {
             __ringEscapePack: true,
-            version: "3.5",
+            version: "3.6",
             exportedAt: new Date().toISOString(),
             config: { ...config },
             assets: {
@@ -6926,9 +7032,15 @@
           if (n === 0) showToast("未检测到可导入的图片文件");
         });
         setupDropZone("dropIntroAudio", async (files) => {
-          const firstAud = files.find(isAudioFile);
-          if (!firstAud) showToast("未检测到音频文件");
-          else await importIntroAudioFile(firstAud);
+          const auds = files.filter(isAudioFile);
+          if (auds.length === 0) {
+            showToast("未检测到音频文件");
+            return;
+          }
+          await importIntroAudioFile(auds[0]);
+          if (auds.length > 1) {
+            showToast(`已载入入场音频：${auds[0].name}（入场槽仅保留 1 条，逃离/碰撞音频请拖入下方对应虚线框）`);
+          }
         });
         setupDropZone("dropAudio", async (files) => {
           const n = await importAudioFiles(files);
@@ -6996,7 +7108,30 @@
           const jsons = files.filter(isJsonFile);
           const parts = [];
           if (imgs.length > 0) parts.push(`贴图 ${await importSpriteFiles(imgs)} 张`);
-          if (auds.length > 0) parts.push(`音频 ${await importAudioFiles(auds)} 个`);
+          if (auds.length > 0) {
+            const introRe = /(入场|开场|intro)/i;
+            const escapeRe = /(逃离|脱出|出圈|escape)/i;
+            const bgmRe = /(bgm|背景音乐|伴奏)/i;
+            const msRe = /(里程碑|高光|突破|milestone)/i;
+            const introAuds = [];
+            const escapeAuds = [];
+            const bgmAuds = [];
+            const msAuds = [];
+            const collisionAuds = [];
+            for (const f of auds) {
+              const nm = f.name || "";
+              if (introRe.test(nm)) introAuds.push(f);
+              else if (escapeRe.test(nm)) escapeAuds.push(f);
+              else if (bgmRe.test(nm)) bgmAuds.push(f);
+              else if (msRe.test(nm)) msAuds.push(f);
+              else collisionAuds.push(f);
+            }
+            if (introAuds.length > 0 && (await importIntroAudioFile(introAuds[0]))) parts.push("入场音 1 个");
+            if (escapeAuds.length > 0) parts.push(`逃离音 ${await importEscapeAudioFiles(escapeAuds)} 个`);
+            if (bgmAuds.length > 0 && (await importBgmAudioFile(bgmAuds[0]))) parts.push("BGM 1 首");
+            if (msAuds.length > 0) parts.push(`高光音 ${await importMilestoneAudioFiles(msAuds)} 个`);
+            if (collisionAuds.length > 0) parts.push(`碰撞音 ${await importAudioFiles(collisionAuds)} 个`);
+          }
           if (jsons.length > 0 && (await importJsonFile(jsons[0]))) parts.push("配置/主题包");
           if (parts.length > 0) showToast(`已自动导入：${parts.join(" · ")}`);
           else showToast("未识别到支持的素材（图片 / 音频 / JSON）");
@@ -7083,6 +7218,7 @@
           config.hitboxScale = v;
           el("valHitboxScale").textContent = `${v.toFixed(2)}× (${Math.round(getEffectiveHitboxRadius(1))}px)`;
           syncLiveBallRadii();
+          markRhythmCustom();
         });
         el("chkShowHitbox").addEventListener("change", (e) => (config.showHitbox = e.target.checked));
 
@@ -7100,7 +7236,18 @@
           saveAssetSlotToDB("introAudio");
           showToast("已清除入场音频");
         });
-        el("introAudioMode").addEventListener("change", (e) => (config.introAudioMode = e.target.value));
+        el("introAudioMode").addEventListener("change", (e) => {
+          config.introAudioMode = e.target.value;
+          if (config.introAudioMode === "on_start" || config.introAudioMode === "first_hit") {
+            introExclusiveUntilMs = 0;
+          }
+        });
+        el("rngIntroVol").addEventListener("input", (e) => {
+          const v = Number(e.target.value);
+          config.introVolume = v / 100;
+          el("valIntroVol").textContent = `${v}%`;
+          updateAudioStatusUI();
+        });
 
         // Collision audio upload
         el("inputAudio").addEventListener("change", async (e) => {
@@ -7157,11 +7304,11 @@
           const ok = await unlockAudio();
           if (!ok) { showToast("请先点击「开启声音」解锁浏览器音频"); return; }
           if (!bgmAudioEntry) { showToast("请先导入 BGM 音乐文件"); return; }
+          if (config.volume <= 0 || config.bgmVolume <= 0) { showToast("当前主音量或 BGM 音量为 0"); return; }
           if (bgmPlaying) {
             pauseBgm();
             el("btnTestBgm").textContent = "试听";
-          } else {
-            startBgm(false);
+          } else if (startBgm(false, { force: true })) {
             el("btnTestBgm").textContent = "停止试听";
           }
         });
@@ -7413,7 +7560,7 @@
             el(labelId).textContent = fmt(val);
             if (key === "gapAngleDeg") curGapAngleDeg = val;
             if (key === "ringSpeedDeg") { curSpeedMag = Math.abs(val); curSpeedSign = val < 0 ? -1 : 1; updateRingLayerRadiiAndSpeeds(); }
-            if (key === "initGapDeg" && simTime < 0.2) initRingLayers();
+            if (key === "initGapDeg" && simTime === 0 && introHoldRemaining === 0) initRingLayers();
             if (key === "spriteRadius") applyBaseRadius(val);
             markRhythmCustom();
           });
@@ -7747,6 +7894,8 @@
 
         el("audioOverflowMode").value = config.audioOverflowMode;
         el("introAudioMode").value = config.introAudioMode;
+        el("rngIntroVol").value = Math.round(config.introVolume * 100);
+        el("valIntroVol").textContent = `${Math.round(config.introVolume * 100)}%`;
         el("rngVolume").value = Math.round(config.volume * 100);
         el("valVolume").textContent = `${Math.round(config.volume * 100)}%`;
         el("chkAutoTrim").checked = !!config.audioAutoTrim;
@@ -7914,6 +8063,7 @@
         playBtn.textContent = "▶";
         playBtn.onclick = async () => {
           if (!(await unlockAudio())) { showToast("请先点击「开启声音」解锁浏览器音频"); return; }
+          if (config.volume <= 0 || config.introVolume <= 0) { showToast("当前主音量或入场音量为 0"); return; }
           playIntroAudio(true);
         };
         const span = document.createElement("span");
