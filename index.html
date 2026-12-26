@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>旋转缺口圆环逃离生成器 v3.7（零依赖离线版）</title>
+  <title>旋转缺口圆环逃离生成器 v3.8（零依赖离线版）</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ffffff'/%3E%3Cpath d='M48 16 A22 22 0 1 1 32 10' fill='none' stroke='%23111827' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%23ff8fb1' stroke='%23e60012' stroke-width='2'/%3E%3C/svg%3E" />
   <style>
     :root {
@@ -582,6 +582,12 @@
       gap: 8px;
     }
 
+    .field-row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
     .color-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -623,6 +629,7 @@
 
     input[type="text"],
     input[type="number"],
+    textarea,
     select {
       width: 100%;
       padding: 7px 10px;
@@ -1158,7 +1165,7 @@
       <div class="stage-header">
         <div class="brand">
           <h1>旋转缺口圆环逃离生成器</h1>
-          <p>v3.7 · 零外部依赖离线版 · 独立双轨自定义预设 · 防吞音独立音轨 · 进度条倍速</p>
+          <p>v3.8 · 零外部依赖离线版 · 里程碑图文彩蛋 · 独立双轨预设 · 防吞音独立音轨</p>
         </div>
         <div id="statusPill" class="status-pill">
           <span class="status-dot"></span>
@@ -1483,9 +1490,9 @@
         </div>
       </details>
 
-      <!-- 4-Track Audio & Milestone Assets [assets] (A5, B3, B4) -->
+      <!-- 4-Track Audio Assets [assets] (A5, B3) -->
       <details class="section" data-tab="assets" open>
-        <summary>四路音频与里程碑语音素材</summary>
+        <summary>四路音频素材（入场 / 碰撞 / 逃离 / BGM）</summary>
         <div class="section-body">
           <div class="field">
             <label>入场音频（开场独立语音） <span class="val" id="introAudioLabel">未设置</span></label>
@@ -1603,57 +1610,246 @@
               <input type="range" id="rngBgmDuckAmt" min="10" max="80" step="5" value="35" />
             </div>
           </div>
+        </div>
+      </details>
 
-          <hr style="border:none;border-top:1px solid var(--border);margin:2px 0;" />
-
-          <div class="field">
-            <label>里程碑高光语音（突破数量彩蛋） <span class="val" id="milestoneAudioLabel">未设置</span></label>
-            <div class="drop-zone" id="dropMilestoneAudio">
-              <div class="btn-group">
-                <label class="file-btn btn-sm">
-                  ＋ 选择高光语音
-                  <input type="file" id="inputMilestoneAudio" accept="audio/*" multiple />
-                </label>
-                <button type="button" id="btnTestMilestone" class="btn-sm">试听</button>
-                <button type="button" id="btnClearMilestoneAudio" class="btn-sm">清空</button>
-              </div>
-              <div class="drop-hint">拖入多条高光语音（导入后自动启用；未导入时可用庆祝音效+横幅）</div>
-              <div id="milestoneAudioList" class="asset-list"></div>
-            </div>
-          </div>
+      <!-- Milestone Easter Egg (Image + Caption + Audio) [assets] (v3.8) -->
+      <details class="section" data-tab="assets" open>
+        <summary>里程碑彩蛋（图文 + 语音）</summary>
+        <div class="section-body">
           <div class="field-row" style="align-items:center;">
             <label class="check-row"><input type="checkbox" id="chkMilestoneEnabled" /> 启用里程碑彩蛋</label>
-            <div class="field">
-              <label>高光音量 <span class="val" id="valMilestoneVol">115%</span></label>
-              <input type="range" id="rngMilestoneVol" min="0" max="150" step="5" value="115" />
-            </div>
+            <label class="check-row"><input type="checkbox" id="chkMilestonePreviewLock" /> 锁定画布对位预览</label>
           </div>
+          <div class="btn-group">
+            <button type="button" id="btnTestMilestone" class="btn-sm btn-soft">🎬 试播彩蛋</button>
+            <button type="button" id="btnCycleMilestonePreview" class="btn-sm">🔄 切换预览节点</button>
+            <button type="button" id="btnResetMilestonePos" class="btn-sm">位置归零</button>
+          </div>
+          <div class="sub-note" style="padding:6px 9px;font-size:11px;">
+            勾选「锁定画布对位预览」后，彩蛋直接停留在画面中方便拖动滑块实时对位（录制与截图时自动隐藏）。
+          </div>
+
           <div class="field-row">
             <div class="field">
               <label for="txtMilestoneTargets">触发数量节点（逗号分隔）</label>
               <input type="text" id="txtMilestoneTargets" value="10, 30, 50, 100" />
             </div>
             <div class="field">
-              <label for="milestonePickMode">选取模式</label>
+              <label for="milestonePickMode">图文/语音对应方式</label>
               <select id="milestonePickMode">
-                <option value="order" selected>按顺序对应各节点</option>
+                <option value="order" selected>按顺序一一对应各节点</option>
                 <option value="random">随机抽取</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="milestoneFx">触发视觉效果</label>
+            <select id="milestoneFx">
+              <option value="banner_and_shake" selected>图文彩蛋 + 微震</option>
+              <option value="banner_only">仅图文彩蛋</option>
+              <option value="shake_only">仅微震</option>
+              <option value="audio_only">仅播放语音</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>彩蛋图片池（表情包 / Q版 / 立绘） <span class="val" id="milestoneImageLabel">未导入</span></label>
+            <div class="drop-zone" id="dropMilestoneImages">
+              <div class="btn-group">
+                <label class="file-btn btn-sm">
+                  ＋ 选择彩蛋图（可多选）
+                  <input type="file" id="inputMilestoneImages" accept="image/*" multiple />
+                </label>
+                <button type="button" id="btnClearMilestoneImages" class="btn-sm">清空彩蛋图</button>
+              </div>
+              <div class="drop-hint">拖入图片或文件夹（自动启用彩蛋）；点击缩略图锁定预览该图，拖拽排序</div>
+              <div id="milestoneImageList" class="asset-list"></div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="txtMilestoneTpl">彩蛋文案（支持 {count}，多行按顺序对应各节点）</label>
+            <textarea id="txtMilestoneTpl" rows="2" placeholder="留空则不显示文字；支持 {count} 占位符；每行一条可对应多个节点">🔥 突破 {count}！</textarea>
+          </div>
+
+          <div class="field">
+            <label>里程碑高光语音 <span class="val" id="milestoneAudioLabel">未设置</span></label>
+            <div class="drop-zone" id="dropMilestoneAudio">
+              <div class="btn-group">
+                <label class="file-btn btn-sm">
+                  ＋ 选择高光语音
+                  <input type="file" id="inputMilestoneAudio" accept="audio/*" multiple />
+                </label>
+                <button type="button" id="btnClearMilestoneAudio" class="btn-sm">清空</button>
+              </div>
+              <div class="drop-hint">拖入多条高光语音（导入后自动启用；未导入时可用庆祝音效）</div>
+              <div id="milestoneAudioList" class="asset-list"></div>
+            </div>
+          </div>
+          <div class="field">
+            <label>高光音量 <span class="val" id="valMilestoneVol">115%</span></label>
+            <input type="range" id="rngMilestoneVol" min="0" max="150" step="5" value="115" />
+          </div>
+
+          <hr style="border:none;border-top:1px solid var(--border);margin:2px 0;" />
+
+          <div class="field-row">
+            <div class="field">
+              <label for="milestoneLayer">画面层级</label>
+              <select id="milestoneLayer">
+                <option value="top" selected>最顶层覆盖圆环</option>
+                <option value="behind_ring">圆环后方背景层</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="milestoneLayout">图文排版</label>
+              <select id="milestoneLayout">
+                <option value="img_top" selected>图上字下</option>
+                <option value="text_top">字上图下</option>
+                <option value="overlay">字压图上</option>
+                <option value="image_only">仅显示图片</option>
+                <option value="text_only">仅显示文字</option>
               </select>
             </div>
           </div>
           <div class="field-row">
             <div class="field">
-              <label for="milestoneFx">触发视觉效果</label>
-              <select id="milestoneFx">
-                <option value="banner_and_shake" selected>高光横幅 + 微震</option>
-                <option value="banner_only">仅高光横幅</option>
-                <option value="shake_only">仅微震</option>
-                <option value="audio_only">仅播放语音</option>
+              <label for="milestonePosPreset">出现位置预设</label>
+              <select id="milestonePosPreset">
+                <option value="ring_top" selected>圆环上方</option>
+                <option value="center">圆环正中</option>
+                <option value="bottom">画面底部</option>
+                <option value="top_left">左上角</option>
+                <option value="top_right">右上角</option>
+                <option value="bottom_left">左下角</option>
+                <option value="bottom_right">右下角</option>
               </select>
             </div>
             <div class="field">
-              <label for="txtMilestoneTpl">横幅文案（{count}）</label>
-              <input type="text" id="txtMilestoneTpl" value="🔥 突破 {count}！" />
+              <label for="milestoneImgShape">图片裁切形状</label>
+              <select id="milestoneImgShape">
+                <option value="none" selected>原图透明</option>
+                <option value="rounded">圆角矩形</option>
+                <option value="circle">圆形裁切</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>X 位置微调 <span class="val" id="valMilestoneOffsetX">0 px</span></label>
+              <input type="range" id="rngMilestoneOffsetX" min="-540" max="540" step="5" value="0" />
+            </div>
+            <div class="field">
+              <label>Y 位置微调 <span class="val" id="valMilestoneOffsetY">0 px</span></label>
+              <input type="range" id="rngMilestoneOffsetY" min="-960" max="960" step="5" value="0" />
+            </div>
+          </div>
+
+          <hr style="border:none;border-top:1px solid var(--border);margin:2px 0;" />
+
+          <div class="field-row">
+            <div class="field">
+              <label>图片大小 <span class="val" id="valMilestoneImgSize">300 px</span></label>
+              <input type="range" id="rngMilestoneImgSize" min="80" max="900" step="10" value="300" />
+            </div>
+            <div class="field">
+              <label>图片旋转 <span class="val" id="valMilestoneImgRot">0°</span></label>
+              <input type="range" id="rngMilestoneImgRot" min="-30" max="30" step="1" value="0" />
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>文字大小 <span class="val" id="valMilestoneTextSize">44 px</span></label>
+              <input type="range" id="rngMilestoneTextSize" min="20" max="110" step="2" value="44" />
+            </div>
+            <div class="field">
+              <label>描边粗细 <span class="val" id="valMilestoneStrokeWidth">0 px</span></label>
+              <input type="range" id="rngMilestoneStrokeWidth" min="0" max="14" step="1" value="0" />
+            </div>
+          </div>
+          <div class="field-row-3">
+            <div class="field">
+              <label for="colorMilestoneText">文字色</label>
+              <input type="color" id="colorMilestoneText" value="#ffffff" style="width:100%;" />
+            </div>
+            <div class="field">
+              <label for="colorMilestoneStroke">描边色</label>
+              <input type="color" id="colorMilestoneStroke" value="#111827" style="width:100%;" />
+            </div>
+            <div class="field">
+              <label for="colorMilestonePlate">底板色</label>
+              <input type="color" id="colorMilestonePlate" value="#e60012" style="width:100%;" />
+            </div>
+          </div>
+          <div class="field-row" style="align-items:center;">
+            <label class="check-row"><input type="checkbox" id="chkMilestoneShowPlate" checked /> 显示文字胶囊底板</label>
+            <div class="field">
+              <label>底板不透明度 <span class="val" id="valMilestonePlateOpacity">92%</span></label>
+              <input type="range" id="rngMilestonePlateOpacity" min="5" max="100" step="5" value="92" />
+            </div>
+          </div>
+
+          <hr style="border:none;border-top:1px solid var(--border);margin:2px 0;" />
+
+          <div class="field-row">
+            <div class="field">
+              <label for="milestoneDurationMode">存在时长模式</label>
+              <select id="milestoneDurationMode">
+                <option value="fixed" selected>手动设定秒数</option>
+                <option value="match_audio">跟随当次语音时长</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>存在时间 <span class="val" id="valMilestoneDuration">1.8 s</span></label>
+              <input type="range" id="rngMilestoneDuration" min="0.3" max="8.0" step="0.1" value="1.8" />
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="milestoneAlphaCurve">透明度变化曲线</label>
+              <select id="milestoneAlphaCurve">
+                <option value="fade_in_out" selected>平滑淡入淡出</option>
+                <option value="instant_fade_out">瞬现慢淡出</option>
+                <option value="pulse">呼吸闪烁</option>
+                <option value="constant">恒定不淡</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>最大不透明度 <span class="val" id="valMilestoneOpacity">100%</span></label>
+              <input type="range" id="rngMilestoneOpacity" min="5" max="100" step="5" value="100" />
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>淡入时长 <span class="val" id="valMilestoneFadeIn">0.25 s</span></label>
+              <input type="range" id="rngMilestoneFadeIn" min="0" max="2.0" step="0.05" value="0.25" />
+            </div>
+            <div class="field">
+              <label>淡出时长 <span class="val" id="valMilestoneFadeOut">0.45 s</span></label>
+              <input type="range" id="rngMilestoneFadeOut" min="0" max="3.0" step="0.05" value="0.45" />
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="milestoneAnim">入场/退场动效</label>
+              <select id="milestoneAnim">
+                <option value="pop" selected>Q弹弹出</option>
+                <option value="fade">纯淡入淡出</option>
+                <option value="slide_up">底部上滑</option>
+                <option value="slide_down">顶部下滑</option>
+                <option value="slide_left">右侧滑入</option>
+                <option value="slide_right">左侧滑入</option>
+                <option value="slam">放大砸屏</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="milestoneIdleMotion">停留微动</label>
+              <select id="milestoneIdleMotion">
+                <option value="none" selected>静止</option>
+                <option value="float">上下轻漂</option>
+                <option value="shake">慌乱抖动</option>
+              </select>
             </div>
           </div>
         </div>
@@ -2602,13 +2798,36 @@
         bgmDucking: true,
         bgmDuckAmount: 0.35,
         bgmResetMode: "record_only",
-        // Milestone callouts (B4)
+        // Milestone callouts & easter egg (B4, v3.8)
         milestoneEnabled: false,
         milestoneTargets: "10, 30, 50, 100",
         milestonePickMode: "order",
         milestoneVolume: 1.15,
         milestoneFx: "banner_and_shake",
         milestoneTpl: "🔥 突破 {count}！",
+        milestoneLayout: "img_top",
+        milestoneLayer: "top",
+        milestonePosPreset: "ring_top",
+        milestoneOffsetX: 0,
+        milestoneOffsetY: 0,
+        milestoneImgSize: 300,
+        milestoneImgRot: 0,
+        milestoneImgShape: "none",
+        milestoneTextSize: 44,
+        milestoneTextColor: "#ffffff",
+        milestoneStrokeColor: "#111827",
+        milestoneStrokeWidth: 0,
+        milestoneShowPlate: true,
+        milestonePlateColor: "#e60012",
+        milestonePlateOpacity: 0.92,
+        milestoneDurationMode: "fixed",
+        milestoneDurationSec: 1.8,
+        milestoneOpacity: 1.0,
+        milestoneAlphaCurve: "fade_in_out",
+        milestoneFadeInSec: 0.25,
+        milestoneFadeOutSec: 0.45,
+        milestoneAnim: "pop",
+        milestoneIdleMotion: "none",
         // Global audio settings
         audioOverflowMode: "drop_new",
         introAudioMode: "on_start",
@@ -2684,6 +2903,7 @@
       const spriteAssets = []; // { id, img, url, name, mimeType, rawBytes, enabled }
       let spriteCycleIdx = 0;
       const particleSprites = []; // { id, img, url, name, mimeType, rawBytes, enabled }
+      const milestoneImages = []; // { id, img, url, name, mimeType, rawBytes, enabled } (v3.8)
       let bgImageEntry = null; // { id, img, url, name, mimeType, rawBytes }
       const audioBuffers = []; // Collision audio pool: { id, rawBuffer, buffer, name, mimeType, rawBytes, rawDur, dur, enabled }
       const escapeAudioBuffers = []; // Escape audio pool
@@ -2783,6 +3003,7 @@
         switch (slotKey) {
           case "sprites": return spriteAssets.map(serializeAssetItem).filter(Boolean);
           case "particleSprites": return particleSprites.map(serializeAssetItem).filter(Boolean);
+          case "milestoneImages": return milestoneImages.map(serializeAssetItem).filter(Boolean);
           case "bgImage": return bgImageEntry ? [serializeAssetItem(bgImageEntry)].filter(Boolean) : [];
           case "introAudio": return introAudioEntry ? [serializeAssetItem(introAudioEntry)].filter(Boolean) : [];
           case "collisionAudio": return audioBuffers.map(serializeAssetItem).filter(Boolean);
@@ -3436,7 +3657,9 @@
       let countPopAnim = 0;
       let lastDisplayedCount = 1;
       let screenShake = 0;
-      let milestoneBanner = null; // { text, life, maxLife }
+      let milestoneBanner = null; // { text, image, life, maxLife }
+      let milestonePreviewLock = false; // UI-only live alignment preview lock (v3.8)
+      let milestonePreviewIdx = 0;
       let triggeredMilestones = new Set();
       let introHoldRemaining = 0;
       let recTailRemaining = 0;
@@ -3957,12 +4180,11 @@
         return { entry: active[idx], mutedAll: false };
       }
 
-      // Milestone callout playback (B4)
+      // Milestone callout playback (B4, v3.8)
       function playMilestoneAudio(opts = {}) {
         const force = !!opts.force;
         const explicitEntry = opts.entry || null;
-        if (!force && (isAudioSuppressedForPreview() || !config.milestoneEnabled || config.volume <= 0 || config.milestoneVolume <= 0)) return false;
-        if (!audioCtx || audioCtx.state !== "running") return false;
+        const hasOrderIdx = typeof opts.orderIdx === "number";
 
         let picked = explicitEntry;
         let mutedAll = false;
@@ -3972,12 +4194,21 @@
             mutedAll = true;
           } else if (config.milestonePickMode === "random") {
             picked = active[Math.floor(Math.random() * active.length)];
+          } else if (hasOrderIdx) {
+            picked = active[((opts.orderIdx % active.length) + active.length) % active.length];
           } else {
             picked = active[milestoneOrderIdx % active.length];
             milestoneOrderIdx++;
           }
         }
-        if (mutedAll) return false;
+        const clipDur = picked && picked.buffer ? picked.buffer.duration : (picked && picked.dur ? picked.dur : 0);
+        if (mutedAll) return { played: false, dur: 0, entry: null };
+        if (!force && (isAudioSuppressedForPreview() || !config.milestoneEnabled || config.volume <= 0 || config.milestoneVolume <= 0)) {
+          return { played: false, dur: clipDur, entry: picked || null };
+        }
+        if (!audioCtx || audioCtx.state !== "running") {
+          return { played: false, dur: clipDur, entry: picked || null };
+        }
 
         const now = audioCtx.currentTime;
         const vol = Math.max(0, Math.min(1.5, config.milestoneVolume));
@@ -3992,7 +4223,7 @@
           registerVoice(src, g, "milestone");
           src.start(now);
           totalAudioTriggers++;
-          return true;
+          return { played: true, dur: picked.buffer.duration, entry: picked };
         }
         // Celebratory 4-note fanfare synth fallback
         const notes = [523.25, 659.25, 783.99, 1046.5];
@@ -4012,7 +4243,7 @@
           osc.stop(t + 0.36);
         });
         totalAudioTriggers++;
-        return true;
+        return { played: true, dur: 0.42, entry: null };
       }
 
       function playIntroAudio(force = false) {
@@ -4200,6 +4431,7 @@
             loadedAudioCount: audioBuffers.length,
             loadedEscapeAudioCount: escapeAudioBuffers.length,
             loadedBgm: !!bgmAudioEntry,
+            loadedMilestoneImageCount: milestoneImages.length,
             loadedMilestoneAudioCount: milestoneAudioBuffers.length,
             ringLayers: ringLayers.length,
             totalTriggers: totalAudioTriggers,
@@ -4390,19 +4622,63 @@
         return Array.from(new Set(nums)).sort((a, b) => a - b);
       }
 
-      function triggerMilestoneEffects(target) {
-        if (!config.milestoneEnabled) return;
-        playMilestoneAudio();
+      function pickMilestoneImage(orderIdx = 0) {
+        const active = milestoneImages.filter((s) => s.enabled !== false);
+        if (active.length === 0) return null;
+        if (config.milestonePickMode === "random") {
+          return active[Math.floor(fxRng() * active.length)];
+        }
+        return active[((orderIdx % active.length) + active.length) % active.length];
+      }
+
+      function resolveMilestoneCaption(target, orderIdx = 0) {
+        const raw = String(config.milestoneTpl ?? "");
+        const lines = raw.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+        if (lines.length === 0) return "";
+        let line;
+        if (lines.length === 1) {
+          line = lines[0];
+        } else if (config.milestonePickMode === "random") {
+          line = lines[Math.floor(fxRng() * lines.length)];
+        } else {
+          line = lines[((orderIdx % lines.length) + lines.length) % lines.length];
+        }
+        return line.replace(/\{count\}/g, String(target));
+      }
+
+      function peekMilestoneAudioDur(orderIdx = 0) {
+        const active = milestoneAudioBuffers.filter((it) => it.enabled !== false);
+        if (active.length === 0) return 0;
+        const entry = active[((orderIdx % active.length) + active.length) % active.length];
+        return (entry && entry.dur) ? entry.dur : 0;
+      }
+
+      function triggerMilestoneEffects(target, opts = {}) {
+        const force = !!opts.force;
+        const doPlayAudio = opts.playAudio !== false;
+        if (!force && !config.milestoneEnabled) return;
+        const idx = typeof opts.orderIdx === "number" ? opts.orderIdx : milestoneOrderIdx++;
+        let audioDur = 0;
+        if (doPlayAudio) {
+          const res = playMilestoneAudio({ force, orderIdx: idx });
+          audioDur = (res && res.dur) || 0;
+        }
+        if (audioDur <= 0.1) audioDur = peekMilestoneAudioDur(idx);
+
         const fx = config.milestoneFx || "banner_and_shake";
         if (fx === "banner_and_shake" || fx === "shake_only") {
           screenShake = Math.max(screenShake, 0.24);
         }
         if (fx === "banner_and_shake" || fx === "banner_only") {
-          const tpl = String(config.milestoneTpl || "🔥 突破 {count}！");
+          const fallbackSec = Math.max(0.3, Math.min(8, Number(config.milestoneDurationSec) || 1.8));
+          const maxLife = config.milestoneDurationMode === "match_audio" && audioDur > 0.1
+            ? Math.max(0.3, Math.min(12, audioDur))
+            : fallbackSec;
           milestoneBanner = {
-            text: tpl.replace(/\{count\}/g, String(target)),
+            text: resolveMilestoneCaption(target, idx),
+            image: pickMilestoneImage(idx),
             life: 0,
-            maxLife: 1.35,
+            maxLife,
           };
         }
       }
@@ -5833,6 +6109,11 @@
           ctx.translate(sx, sy);
         }
 
+        // Milestone easter egg (when placed behind ring & balls) (v3.8)
+        if (config.milestoneLayer === "behind_ring") {
+          drawMilestoneOverlay(config.aspectRatio === "9:16", cleanChroma);
+        }
+
         // Custom trails (behind sprites) — uses offscreen glow stamp cache (A6)
         if (config.trail) {
           const mode = config.trailPreset;
@@ -6020,31 +6301,266 @@
           }
         }
 
-        // Milestone celebration banner overlay (B4)
-        if (milestoneBanner) {
-          const t = milestoneBanner.life / milestoneBanner.maxLife;
-          const enter = Math.min(1, t / 0.16);
-          const exit = t > 0.78 ? Math.max(0, 1 - (t - 0.78) / 0.22) : 1;
-          const bScale = (0.7 + 0.3 * easeOutBack(enter)) * (0.94 + 0.06 * exit);
-          const bAlpha = Math.min(1, enter * 1.4) * exit;
-          const by = isVertical ? 540 : 285;
+        // Milestone easter egg (default top layer) (B4, v3.8)
+        if (config.milestoneLayer !== "behind_ring") {
+          drawMilestoneOverlay(isVertical, cleanChroma);
+        }
+
+        ctx.restore();
+      }
+
+      function drawMilestoneOverlay(isVertical, cleanChroma) {
+        let banner = milestoneBanner;
+        let isPreview = false;
+        if (!banner && milestonePreviewLock && !isRecording() && !isCapturingCover) {
+          const targets = parseMilestoneTargets();
+          const pTarget = targets.length > 0 ? targets[milestonePreviewIdx % targets.length] : 50;
+          banner = {
+            text: resolveMilestoneCaption(pTarget, milestonePreviewIdx),
+            image: pickMilestoneImage(milestonePreviewIdx),
+            life: 0,
+            maxLife: Math.max(0.3, Number(config.milestoneDurationSec) || 1.8),
+          };
+          isPreview = true;
+        }
+        if (!banner) return;
+
+        const layout = config.milestoneLayout || "img_top";
+        const rawImg = banner.image && banner.image.img && banner.image.img.complete && banner.image.img.naturalWidth > 0
+          ? banner.image.img
+          : null;
+        const showImg = layout !== "text_only" && !!rawImg;
+        const text = layout !== "image_only" ? String(banner.text || "") : "";
+        const showText = text.length > 0;
+        if (!showImg && !showText) return;
+
+        // Position preset + manual offset
+        let bx = LOGICAL_W * 0.5;
+        let by = isVertical ? 540 : 285;
+        switch (config.milestonePosPreset) {
+          case "center":
+            bx = ringCx;
+            by = ringCy;
+            break;
+          case "bottom":
+            bx = LOGICAL_W * 0.5;
+            by = isVertical ? 1640 : 940;
+            break;
+          case "top_left":
+            bx = 220;
+            by = isVertical ? 320 : 190;
+            break;
+          case "top_right":
+            bx = LOGICAL_W - 220;
+            by = isVertical ? 320 : 190;
+            break;
+          case "bottom_left":
+            bx = 220;
+            by = isVertical ? 1600 : 890;
+            break;
+          case "bottom_right":
+            bx = LOGICAL_W - 220;
+            by = isVertical ? 1600 : 890;
+            break;
+          default:
+            break;
+        }
+        bx += Number(config.milestoneOffsetX) || 0;
+        by += Number(config.milestoneOffsetY) || 0;
+
+        // Opacity curve
+        const peakA = Math.max(0.05, Math.min(1, Number(config.milestoneOpacity) || 1));
+        const maxLife = Math.max(0.1, banner.maxLife || 1.8);
+        const life = Math.max(0, Math.min(maxLife, banner.life || 0));
+        let alpha = peakA;
+        let inT = 1;
+        let outT = 1;
+        if (!isPreview) {
+          let fi = Math.max(0, Number(config.milestoneFadeInSec) || 0);
+          let fo = Math.max(0, Number(config.milestoneFadeOutSec) || 0);
+          if (fi + fo > maxLife && fi + fo > 0) {
+            const k = maxLife / (fi + fo);
+            fi *= k;
+            fo *= k;
+          }
+          inT = fi > 0.001 ? Math.min(1, life / fi) : 1;
+          outT = fo > 0.001 ? Math.min(1, Math.max(0, (maxLife - life) / fo)) : 1;
+          const curve = config.milestoneAlphaCurve || "fade_in_out";
+          if (curve === "constant") {
+            alpha = peakA;
+          } else if (curve === "instant_fade_out") {
+            alpha = peakA * outT;
+          } else if (curve === "pulse") {
+            alpha = peakA * inT * outT * (0.68 + 0.32 * Math.sin(life * 9.5));
+          } else {
+            alpha = peakA * inT * outT;
+          }
+        }
+        if (cleanChroma) alpha = alpha > 0.08 ? 1 : 0;
+        if (alpha <= 0.005) return;
+
+        // Entrance / exit animation & idle motion
+        let animScale = 1;
+        let dx = 0;
+        let dy = 0;
+        if (!isPreview) {
+          const anim = config.milestoneAnim || "pop";
+          const enterDur = Math.min(0.28, maxLife * 0.25);
+          const exitDur = Math.min(0.28, maxLife * 0.25);
+          const eIn = enterDur > 0.001 ? Math.min(1, life / enterDur) : 1;
+          const eOut = exitDur > 0.001 ? Math.min(1, Math.max(0, (maxLife - life) / exitDur)) : 1;
+          if (anim === "pop") {
+            animScale = (0.68 + 0.32 * easeOutBack(eIn)) * (0.9 + 0.1 * eOut);
+          } else if (anim === "slam") {
+            animScale = (1.65 - 0.65 * (1 - Math.pow(1 - eIn, 3))) * (0.92 + 0.08 * eOut);
+          } else if (anim === "slide_up") {
+            dy += (1 - easeOutBack(eIn)) * 90 + (1 - eOut) * 35;
+          } else if (anim === "slide_down") {
+            dy += -(1 - easeOutBack(eIn)) * 90 - (1 - eOut) * 35;
+          } else if (anim === "slide_left") {
+            dx += (1 - easeOutBack(eIn)) * 110 + (1 - eOut) * 40;
+          } else if (anim === "slide_right") {
+            dx += -(1 - easeOutBack(eIn)) * 110 - (1 - eOut) * 40;
+          }
+        }
+        const idle = config.milestoneIdleMotion || "none";
+        const tSec = isPreview ? performance.now() / 1000 : life;
+        if (idle === "float") {
+          dy += Math.sin(tSec * 4.2) * 14;
+        } else if (idle === "shake") {
+          dx += Math.sin(tSec * 46) * 7;
+          dy += Math.cos(tSec * 53) * 5;
+        }
+
+        // Compute image & text sizes
+        let imgW = 0;
+        let imgH = 0;
+        if (showImg) {
+          const maxBox = Math.max(80, Math.min(900, Number(config.milestoneImgSize) || 300));
+          const aspect = rawImg.naturalWidth / rawImg.naturalHeight;
+          if (aspect >= 1) {
+            imgW = maxBox;
+            imgH = maxBox / aspect;
+          } else {
+            imgH = maxBox;
+            imgW = maxBox * aspect;
+          }
+        }
+        const fontSize = Math.max(20, Math.min(110, Number(config.milestoneTextSize) || 44));
+        const showPlate = !!config.milestoneShowPlate;
+        const padX = showPlate ? Math.round(fontSize * 0.65) : 0;
+        const padY = showPlate ? Math.round(fontSize * 0.34) : 0;
+        let txtW = 0;
+        let pillW = 0;
+        let pillH = 0;
+        if (showText) {
+          ctx.font = `800 ${fontSize}px ${FONT_STACK}`;
+          txtW = ctx.measureText(text).width;
+          const maxTextW = LOGICAL_W - 96 - padX * 2;
+          let actualFont = fontSize;
+          if (txtW > maxTextW && maxTextW > 40) {
+            actualFont = Math.max(18, Math.floor(fontSize * (maxTextW / txtW)));
+            ctx.font = `800 ${actualFont}px ${FONT_STACK}`;
+            txtW = ctx.measureText(text).width;
+          }
+          pillW = txtW + padX * 2;
+          pillH = actualFont + padY * 2;
+          // Store effective font size on local variable
+          ctx.__msFont = actualFont;
+        }
+
+        const gap = showImg && showText ? 16 : 0;
+        let imgY = 0;
+        let txtY = 0;
+        if (showImg && showText) {
+          if (layout === "text_top") {
+            const totalH = pillH + gap + imgH;
+            txtY = -totalH * 0.5 + pillH * 0.5;
+            imgY = -totalH * 0.5 + pillH + gap + imgH * 0.5;
+          } else if (layout === "overlay") {
+            imgY = 0;
+            txtY = imgH * 0.22;
+          } else {
+            // img_top
+            const totalH = imgH + gap + pillH;
+            imgY = -totalH * 0.5 + imgH * 0.5;
+            txtY = -totalH * 0.5 + imgH + gap + pillH * 0.5;
+          }
+        }
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+        ctx.translate(bx + dx, by + dy);
+        ctx.scale(animScale, animScale);
+
+        // Draw image
+        if (showImg) {
           ctx.save();
-          ctx.globalAlpha = Math.max(0, Math.min(1, bAlpha));
-          ctx.translate(LOGICAL_W * 0.5, by);
-          ctx.scale(bScale, bScale);
-          ctx.font = `800 44px ${FONT_STACK}`;
-          const tw = ctx.measureText(milestoneBanner.text).width;
-          const pw = tw + 56;
-          const ph = 70;
-          ctx.fillStyle = config.highlightColor;
-          ctx.beginPath();
-          if (typeof ctx.roundRect === "function") ctx.roundRect(-pw * 0.5, -ph * 0.5, pw, ph, 35);
-          else ctx.rect(-pw * 0.5, -ph * 0.5, pw, ph);
-          ctx.fill();
-          ctx.fillStyle = "#ffffff";
+          ctx.translate(0, imgY);
+          const rotDeg = Number(config.milestoneImgRot) || 0;
+          if (rotDeg !== 0) ctx.rotate((rotDeg * Math.PI) / 180);
+          const shape = config.milestoneImgShape || "none";
+          if (shape === "circle") {
+            const cr = Math.min(imgW, imgH) * 0.5;
+            ctx.beginPath();
+            ctx.arc(0, 0, cr, 0, Math.PI * 2);
+            ctx.closePath();
+            ctx.clip();
+          } else if (shape === "rounded") {
+            const rad = Math.min(imgW, imgH) * 0.16;
+            ctx.beginPath();
+            if (typeof ctx.roundRect === "function") ctx.roundRect(-imgW * 0.5, -imgH * 0.5, imgW, imgH, rad);
+            else ctx.rect(-imgW * 0.5, -imgH * 0.5, imgW, imgH);
+            ctx.closePath();
+            ctx.clip();
+          }
+          ctx.drawImage(rawImg, -imgW * 0.5, -imgH * 0.5, imgW, imgH);
+          ctx.restore();
+        }
+
+        // Draw caption & optional plate
+        if (showText) {
+          const actualFont = ctx.__msFont || fontSize;
+          ctx.save();
+          ctx.translate(0, txtY);
+          if (showPlate) {
+            const pRgb = hexToRgb(config.milestonePlateColor || config.highlightColor || "#e60012");
+            const pA = cleanChroma ? 1 : Math.max(0.05, Math.min(1, Number(config.milestonePlateOpacity) || 0.92));
+            ctx.fillStyle = `rgba(${pRgb.r}, ${pRgb.g}, ${pRgb.b}, ${pA.toFixed(3)})`;
+            const pr = pillH * 0.5;
+            ctx.beginPath();
+            if (typeof ctx.roundRect === "function") ctx.roundRect(-pillW * 0.5, -pillH * 0.5, pillW, pillH, pr);
+            else ctx.rect(-pillW * 0.5, -pillH * 0.5, pillW, pillH);
+            ctx.fill();
+          }
+          ctx.font = `800 ${actualFont}px ${FONT_STACK}`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillText(milestoneBanner.text, 0, 2);
+          const sw = Math.max(0, Number(config.milestoneStrokeWidth) || 0);
+          if (sw > 0) {
+            ctx.lineJoin = "round";
+            ctx.miterLimit = 2;
+            ctx.lineWidth = sw * 2;
+            ctx.strokeStyle = config.milestoneStrokeColor || "#111827";
+            ctx.strokeText(text, 0, 2);
+          }
+          ctx.fillStyle = config.milestoneTextColor || "#ffffff";
+          ctx.fillText(text, 0, 2);
+          ctx.restore();
+        }
+
+        // Subtle dashed helper box in preview-lock mode (hidden during recording/cover capture)
+        if (isPreview) {
+          const boxW = Math.max(showImg ? imgW : 0, showText ? pillW : 0) + 18;
+          const boxH = (showImg && showText && layout !== "overlay")
+            ? (imgH + gap + pillH + 18)
+            : (Math.max(showImg ? imgH : 0, showText ? pillH : 0) + 18);
+          ctx.save();
+          ctx.globalAlpha = 0.65;
+          ctx.strokeStyle = "#10b981";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([8, 6]);
+          ctx.strokeRect(-boxW * 0.5, -boxH * 0.5, boxW, boxH);
           ctx.restore();
         }
 
@@ -6122,6 +6638,13 @@
               accumulator -= FIXED_DT;
               steps++;
             }
+          }
+        } else if (milestoneBanner || screenShake > 0) {
+          // Keep milestone test-preview animation & shake playing smoothly even while simulation is paused
+          if (screenShake > 0) screenShake = Math.max(0, screenShake - dt);
+          if (milestoneBanner) {
+            milestoneBanner.life += dt;
+            if (milestoneBanner.life >= milestoneBanner.maxLife) milestoneBanner = null;
           }
         }
 
@@ -6540,6 +7063,29 @@
         config.milestonePickMode = config.milestonePickMode === "random" ? "random" : "order";
         config.milestoneVolume = Number.isFinite(Number(config.milestoneVolume)) ? Math.max(0, Math.min(1.5, Number(config.milestoneVolume))) : 1.15;
         config.milestoneFx = ["banner_and_shake", "banner_only", "shake_only", "audio_only"].includes(config.milestoneFx) ? config.milestoneFx : "banner_and_shake";
+        config.milestoneLayout = ["img_top", "text_top", "overlay", "image_only", "text_only"].includes(config.milestoneLayout) ? config.milestoneLayout : "img_top";
+        config.milestoneLayer = config.milestoneLayer === "behind_ring" ? "behind_ring" : "top";
+        config.milestonePosPreset = ["ring_top", "center", "bottom", "top_left", "top_right", "bottom_left", "bottom_right"].includes(config.milestonePosPreset) ? config.milestonePosPreset : "ring_top";
+        config.milestoneOffsetX = Number.isFinite(Number(config.milestoneOffsetX)) ? Math.max(-540, Math.min(540, Number(config.milestoneOffsetX))) : 0;
+        config.milestoneOffsetY = Number.isFinite(Number(config.milestoneOffsetY)) ? Math.max(-960, Math.min(960, Number(config.milestoneOffsetY))) : 0;
+        config.milestoneImgSize = Number.isFinite(Number(config.milestoneImgSize)) ? Math.max(80, Math.min(900, Number(config.milestoneImgSize))) : 300;
+        config.milestoneImgRot = Number.isFinite(Number(config.milestoneImgRot)) ? Math.max(-30, Math.min(30, Number(config.milestoneImgRot))) : 0;
+        config.milestoneImgShape = ["none", "rounded", "circle"].includes(config.milestoneImgShape) ? config.milestoneImgShape : "none";
+        config.milestoneTextSize = Number.isFinite(Number(config.milestoneTextSize)) ? Math.max(20, Math.min(110, Number(config.milestoneTextSize))) : 44;
+        config.milestoneTextColor = typeof config.milestoneTextColor === "string" && config.milestoneTextColor ? config.milestoneTextColor : "#ffffff";
+        config.milestoneStrokeColor = typeof config.milestoneStrokeColor === "string" && config.milestoneStrokeColor ? config.milestoneStrokeColor : "#111827";
+        config.milestoneStrokeWidth = Number.isFinite(Number(config.milestoneStrokeWidth)) ? Math.max(0, Math.min(14, Number(config.milestoneStrokeWidth))) : 0;
+        config.milestoneShowPlate = typeof parsed.milestoneShowPlate === "boolean" ? parsed.milestoneShowPlate : true;
+        config.milestonePlateColor = typeof parsed.milestonePlateColor === "string" && parsed.milestonePlateColor ? parsed.milestonePlateColor : (config.highlightColor || "#e60012");
+        config.milestonePlateOpacity = Number.isFinite(Number(config.milestonePlateOpacity)) ? Math.max(0.05, Math.min(1, Number(config.milestonePlateOpacity))) : 0.92;
+        config.milestoneDurationMode = config.milestoneDurationMode === "match_audio" ? "match_audio" : "fixed";
+        config.milestoneDurationSec = Number.isFinite(Number(config.milestoneDurationSec)) ? Math.max(0.3, Math.min(8, Number(config.milestoneDurationSec))) : 1.8;
+        config.milestoneOpacity = Number.isFinite(Number(config.milestoneOpacity)) ? Math.max(0.05, Math.min(1, Number(config.milestoneOpacity))) : 1.0;
+        config.milestoneAlphaCurve = ["fade_in_out", "instant_fade_out", "pulse", "constant"].includes(config.milestoneAlphaCurve) ? config.milestoneAlphaCurve : "fade_in_out";
+        config.milestoneFadeInSec = Number.isFinite(Number(config.milestoneFadeInSec)) ? Math.max(0, Math.min(2, Number(config.milestoneFadeInSec))) : 0.25;
+        config.milestoneFadeOutSec = Number.isFinite(Number(config.milestoneFadeOutSec)) ? Math.max(0, Math.min(3, Number(config.milestoneFadeOutSec))) : 0.45;
+        config.milestoneAnim = ["pop", "fade", "slide_up", "slide_down", "slide_left", "slide_right", "slam"].includes(config.milestoneAnim) ? config.milestoneAnim : "pop";
+        config.milestoneIdleMotion = ["none", "float", "shake"].includes(config.milestoneIdleMotion) ? config.milestoneIdleMotion : "none";
         config.audioAutoTrim = typeof parsed.audioAutoTrim === "boolean" ? parsed.audioAutoTrim : true;
         config.audioAutoNorm = typeof parsed.audioAutoNorm === "boolean" ? parsed.audioAutoNorm : true;
         config.audioPickMode = ["random_no_repeat", "random", "cycle"].includes(config.audioPickMode) ? config.audioPickMode : "random_no_repeat";
@@ -6668,10 +7214,11 @@
       }
 
       function snapshotAllRawAssetSlots() {
-        const keys = ["sprites", "particleSprites", "bgImage", "introAudio", "collisionAudio", "escapeAudio", "bgmAudio", "milestoneAudio"];
+        const keys = ["sprites", "particleSprites", "milestoneImages", "bgImage", "introAudio", "collisionAudio", "escapeAudio", "bgmAudio", "milestoneAudio"];
         const assets = {};
         let totalBytes = 0;
         let spriteCount = 0;
+        let msImgCount = 0;
         let audioCount = 0;
         keys.forEach((k) => {
           const items = getSlotPayloadForStorage(k).map((it) => ({
@@ -6683,11 +7230,12 @@
           assets[k] = items;
           items.forEach((it) => { totalBytes += it.rawBytes.byteLength || 0; });
           if (k === "sprites") spriteCount = items.length;
+          if (k === "milestoneImages") msImgCount = items.length;
           if (k === "introAudio" || k === "collisionAudio" || k === "escapeAudio" || k === "bgmAudio" || k === "milestoneAudio") {
             audioCount += items.length;
           }
         });
-        return { assets, stats: { spriteCount, audioCount, totalBytes } };
+        return { assets, stats: { spriteCount, msImgCount, audioCount, totalBytes } };
       }
 
       function computeNumericSummary(numCfg) {
@@ -6706,9 +7254,11 @@
         stopBgm(true);
         spriteAssets.forEach((s) => s.url && URL.revokeObjectURL(s.url));
         particleSprites.forEach((s) => s.url && URL.revokeObjectURL(s.url));
+        milestoneImages.forEach((s) => s.url && URL.revokeObjectURL(s.url));
         if (bgImageEntry && bgImageEntry.url) URL.revokeObjectURL(bgImageEntry.url);
         spriteAssets.length = 0;
         particleSprites.length = 0;
+        milestoneImages.length = 0;
         bgImageEntry = null;
         bgCacheKey = "";
         introAudioEntry = null;
@@ -6726,12 +7276,13 @@
         renderBgImageInfo();
         renderSpriteList();
         renderParticleSpriteList();
+        renderMilestoneImageList();
         renderIntroAudioInfo();
         renderBgmAudioInfo();
         renderAudioList();
         renderEscapeAudioList();
         renderMilestoneAudioList();
-        ["sprites", "particleSprites", "bgImage", "introAudio", "collisionAudio", "escapeAudio", "bgmAudio", "milestoneAudio"].forEach((k) => {
+        ["sprites", "particleSprites", "milestoneImages", "bgImage", "introAudio", "collisionAudio", "escapeAudio", "bgmAudio", "milestoneAudio"].forEach((k) => {
           userTouchedSlots.add(k);
           saveAssetSlotToDB(k);
         });
@@ -6766,6 +7317,7 @@
         };
         await loadImgPool(src.sprites, spriteAssets);
         await loadImgPool(src.particleSprites, particleSprites);
+        await loadImgPool(src.milestoneImages, milestoneImages);
         if (Array.isArray(src.bgImage) && src.bgImage[0] && src.bgImage[0].rawBytes) {
           const it = src.bgImage[0];
           bgImageEntry = await createImageEntryFromRawBytes(it.name, it.mimeType, it.rawBytes.slice(0), true);
@@ -6919,13 +7471,14 @@
         const rawAssets = p.assets || {};
         const pack = {
           __ringEscapePack: true,
-          version: "3.7",
+          version: "3.8",
           name: p.name,
           exportedAt: new Date().toISOString(),
           config: p.fullConfig ? { ...p.fullConfig } : { ...config },
           assets: {
             sprites: encode(rawAssets.sprites),
             particleSprites: encode(rawAssets.particleSprites),
+            milestoneImages: encode(rawAssets.milestoneImages),
             bgImage: encode(rawAssets.bgImage),
             introAudio: encode(rawAssets.introAudio),
             collisionAudio: encode(rawAssets.collisionAudio),
@@ -7096,10 +7649,11 @@
             const title = document.createElement("div");
             title.className = "preset-card-title";
             title.textContent = p.name;
-            const st = p.stats || { spriteCount: 0, audioCount: 0, totalBytes: 0 };
+            const st = p.stats || { spriteCount: 0, msImgCount: 0, audioCount: 0, totalBytes: 0 };
             const meta = document.createElement("div");
             meta.className = "preset-card-meta";
-            meta.textContent = `${st.spriteCount} 贴图 · ${st.audioCount} 音频 · ${(st.totalBytes / 1048576).toFixed(1)} MB · ${fmtPresetDate(p.updatedAt || p.savedAt)}`;
+            const msPart = st.msImgCount > 0 ? ` · ${st.msImgCount} 彩蛋图` : "";
+            meta.textContent = `${st.spriteCount} 贴图${msPart} · ${st.audioCount} 音频 · ${(st.totalBytes / 1048576).toFixed(1)} MB · ${fmtPresetDate(p.updatedAt || p.savedAt)}`;
             main.appendChild(title);
             main.appendChild(meta);
           }
@@ -7260,10 +7814,11 @@
             showToast(`已将参数 JSON 存入数值预设「${baseName}」`);
             return;
           }
-          const keys = ["sprites", "particleSprites", "bgImage", "introAudio", "collisionAudio", "escapeAudio", "bgmAudio", "milestoneAudio"];
+          const keys = ["sprites", "particleSprites", "milestoneImages", "bgImage", "introAudio", "collisionAudio", "escapeAudio", "bgmAudio", "milestoneAudio"];
           const rawAssets = {};
           let totalBytes = 0;
           let spriteCount = 0;
+          let msImgCount = 0;
           let audioCount = 0;
           keys.forEach((k) => {
             const list = Array.isArray(parsed.assets && parsed.assets[k]) ? parsed.assets[k] : [];
@@ -7273,7 +7828,8 @@
               return { name: it.name || "asset", mimeType: it.mimeType || inferMimeFromName(it.name), enabled: it.enabled !== false, rawBytes: ab };
             });
             if (k === "sprites") spriteCount = rawAssets[k].length;
-            if (k !== "sprites" && k !== "particleSprites" && k !== "bgImage") audioCount += rawAssets[k].length;
+            if (k === "milestoneImages") msImgCount = rawAssets[k].length;
+            if (k !== "sprites" && k !== "particleSprites" && k !== "milestoneImages" && k !== "bgImage") audioCount += rawAssets[k].length;
           });
           let thumbDataUrl = "";
           if (rawAssets.sprites[0]) {
@@ -7290,7 +7846,7 @@
             textConfig: extractTextConfig(parsed.config || {}),
             fullConfig: { ...DEFAULT_CONFIG, ...(parsed.config || {}) },
             assets: rawAssets,
-            stats: { spriteCount, audioCount, totalBytes },
+            stats: { spriteCount, msImgCount, audioCount, totalBytes },
             thumbDataUrl,
           };
           await idbPutPreset(rec);
@@ -7786,6 +8342,25 @@
           return importAudioFilesToPool(files, escapeAudioBuffers, renderEscapeAudioList, "逃离音频", "escapeAudio");
         }
 
+        async function importMilestoneImageFiles(files) {
+          const valid = Array.from(files || []).filter(isImageFile);
+          if (valid.length === 0) return 0;
+          userTouchedSlots.add("milestoneImages");
+          for (const file of valid) {
+            const rawBytes = await file.arrayBuffer();
+            milestoneImages.push(await loadImageEntryFromRaw(file.name, file.type, rawBytes, true));
+          }
+          if (!config.milestoneEnabled) {
+            config.milestoneEnabled = true;
+            el("chkMilestoneEnabled").checked = true;
+            scheduleSaveConfig();
+          }
+          renderMilestoneImageList();
+          saveAssetSlotToDB("milestoneImages");
+          showToast(`已导入 ${valid.length} 张彩蛋图片（已自动启用里程碑彩蛋）`);
+          return valid.length;
+        }
+
         async function importMilestoneAudioFiles(files) {
           const n = await importAudioFilesToPool(files, milestoneAudioBuffers, renderMilestoneAudioList, "里程碑高光语音", "milestoneAudio");
           if (n > 0 && !config.milestoneEnabled) {
@@ -7839,6 +8414,7 @@
 
           await loadImgsInto(assetsMap.sprites, spriteAssets, renderSpriteList);
           await loadImgsInto(assetsMap.particleSprites, particleSprites, renderParticleSpriteList);
+          await loadImgsInto(assetsMap.milestoneImages, milestoneImages, renderMilestoneImageList);
 
           if (Array.isArray(assetsMap.bgImage) && assetsMap.bgImage[0]?.dataB64) {
             if (bgImageEntry && bgImageEntry.url) URL.revokeObjectURL(bgImageEntry.url);
@@ -7871,7 +8447,7 @@
           await loadAudPoolInto(assetsMap.escapeAudio, escapeAudioBuffers, renderEscapeAudioList);
           await loadAudPoolInto(assetsMap.milestoneAudio, milestoneAudioBuffers, renderMilestoneAudioList);
 
-          ["sprites", "particleSprites", "bgImage", "introAudio", "collisionAudio", "escapeAudio", "bgmAudio", "milestoneAudio"].forEach((k) => {
+          ["sprites", "particleSprites", "milestoneImages", "bgImage", "introAudio", "collisionAudio", "escapeAudio", "bgmAudio", "milestoneAudio"].forEach((k) => {
             userTouchedSlots.add(k);
             saveAssetSlotToDB(k);
           });
@@ -7887,12 +8463,13 @@
           showToast("正在打包完整主题包…");
           const pack = {
             __ringEscapePack: true,
-            version: "3.7",
+            version: "3.8",
             exportedAt: new Date().toISOString(),
             config: { ...config },
             assets: {
               sprites: encodeSlot("sprites"),
               particleSprites: encodeSlot("particleSprites"),
+              milestoneImages: encodeSlot("milestoneImages"),
               bgImage: encodeSlot("bgImage"),
               introAudio: encodeSlot("introAudio"),
               collisionAudio: encodeSlot("collisionAudio"),
@@ -8049,6 +8626,10 @@
           const firstAud = files.find(isAudioFile);
           if (!firstAud) showToast("未检测到音频文件");
           else await importBgmAudioFile(firstAud);
+        });
+        setupDropZone("dropMilestoneImages", async (files) => {
+          const n = await importMilestoneImageFiles(files);
+          if (n === 0) showToast("未检测到可导入的彩蛋图片");
         });
         setupDropZone("dropMilestoneAudio", async (files) => {
           const n = await importMilestoneAudioFiles(files);
@@ -8342,21 +8923,66 @@
           el("valBgmDuckAmt").textContent = `${v}%`;
         });
 
-        // Milestone callouts (B4)
+        // Milestone easter egg (Image + Caption + Audio + Opacity + Motion) (B4, v3.8)
+        el("inputMilestoneImages").addEventListener("change", async (e) => {
+          await importMilestoneImageFiles(e.target.files);
+          e.target.value = "";
+        });
+        el("btnClearMilestoneImages").addEventListener("click", () => {
+          userTouchedSlots.add("milestoneImages");
+          milestoneImages.forEach((s) => s.url && URL.revokeObjectURL(s.url));
+          milestoneImages.length = 0;
+          milestonePreviewIdx = 0;
+          renderMilestoneImageList();
+          saveAssetSlotToDB("milestoneImages");
+          showToast("已清空里程碑彩蛋图片");
+        });
         el("inputMilestoneAudio").addEventListener("change", async (e) => {
           const files = Array.from(e.target.files || []);
           e.target.value = "";
           await importMilestoneAudioFiles(files);
         });
+        el("chkMilestonePreviewLock").addEventListener("change", (e) => {
+          milestonePreviewLock = e.target.checked;
+          if (milestonePreviewLock) milestoneBanner = null;
+          showToast(milestonePreviewLock ? "已锁定画布对位预览（录制/截图自动隐藏）" : "已关闭对位预览");
+        });
+        el("btnCycleMilestonePreview").addEventListener("click", () => {
+          const targets = parseMilestoneTargets();
+          const maxLen = Math.max(
+            targets.length || 1,
+            milestoneImages.filter((s) => s.enabled !== false).length || 1,
+            String(config.milestoneTpl || "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean).length || 1,
+            milestoneAudioBuffers.filter((a) => a.enabled !== false).length || 1
+          );
+          milestonePreviewIdx = (milestonePreviewIdx + 1) % maxLen;
+          const pTarget = targets.length > 0 ? targets[milestonePreviewIdx % targets.length] : 50;
+          if (!milestonePreviewLock) {
+            milestonePreviewLock = true;
+            el("chkMilestonePreviewLock").checked = true;
+          }
+          milestoneBanner = null;
+          showToast(`预览节点 #${milestonePreviewIdx + 1}（数量 ${pTarget}）`);
+        });
+        el("btnResetMilestonePos").addEventListener("click", () => {
+          config.milestoneOffsetX = 0;
+          config.milestoneOffsetY = 0;
+          config.milestoneImgRot = 0;
+          el("rngMilestoneOffsetX").value = "0";
+          el("valMilestoneOffsetX").textContent = "0 px";
+          el("rngMilestoneOffsetY").value = "0";
+          el("valMilestoneOffsetY").textContent = "0 px";
+          el("rngMilestoneImgRot").value = "0";
+          el("valMilestoneImgRot").textContent = "0°";
+          scheduleSaveConfig();
+          showToast("已将彩蛋位置与旋转角度归零");
+        });
         el("btnTestMilestone").addEventListener("click", async () => {
           const ok = await unlockAudio();
-          if (!ok) { showToast("请先点击「开启声音」解锁浏览器音频"); return; }
-          playMilestoneAudio({ force: true });
-          const fx = config.milestoneFx;
-          if (fx === "banner_and_shake" || fx === "shake_only") screenShake = 0.24;
-          if (fx === "banner_and_shake" || fx === "banner_only") {
-            milestoneBanner = { text: String(config.milestoneTpl || "🔥 突破 {count}！").replace(/\{count\}/g, "50"), life: 0, maxLife: 1.35 };
-          }
+          const targets = parseMilestoneTargets();
+          const pTarget = targets.length > 0 ? targets[milestonePreviewIdx % targets.length] : 50;
+          triggerMilestoneEffects(pTarget, { force: true, orderIdx: milestonePreviewIdx, playAudio: ok });
+          if (!ok) showToast("已试播彩蛋动画（如需听语音请先点「开启声音」）");
         });
         el("btnClearMilestoneAudio").addEventListener("click", () => {
           userTouchedSlots.add("milestoneAudio");
@@ -8379,6 +9005,64 @@
         el("milestonePickMode").addEventListener("change", (e) => (config.milestonePickMode = e.target.value));
         el("milestoneFx").addEventListener("change", (e) => (config.milestoneFx = e.target.value));
         el("txtMilestoneTpl").addEventListener("input", (e) => (config.milestoneTpl = e.target.value));
+        el("milestoneLayer").addEventListener("change", (e) => (config.milestoneLayer = e.target.value === "behind_ring" ? "behind_ring" : "top"));
+        el("milestoneLayout").addEventListener("change", (e) => (config.milestoneLayout = e.target.value));
+        el("milestonePosPreset").addEventListener("change", (e) => (config.milestonePosPreset = e.target.value));
+        el("milestoneImgShape").addEventListener("change", (e) => (config.milestoneImgShape = e.target.value));
+        el("rngMilestoneOffsetX").addEventListener("input", (e) => {
+          config.milestoneOffsetX = Number(e.target.value);
+          el("valMilestoneOffsetX").textContent = `${config.milestoneOffsetX} px`;
+        });
+        el("rngMilestoneOffsetY").addEventListener("input", (e) => {
+          config.milestoneOffsetY = Number(e.target.value);
+          el("valMilestoneOffsetY").textContent = `${config.milestoneOffsetY} px`;
+        });
+        el("rngMilestoneImgSize").addEventListener("input", (e) => {
+          config.milestoneImgSize = Number(e.target.value);
+          el("valMilestoneImgSize").textContent = `${config.milestoneImgSize} px`;
+        });
+        el("rngMilestoneImgRot").addEventListener("input", (e) => {
+          config.milestoneImgRot = Number(e.target.value);
+          el("valMilestoneImgRot").textContent = `${config.milestoneImgRot}°`;
+        });
+        el("rngMilestoneTextSize").addEventListener("input", (e) => {
+          config.milestoneTextSize = Number(e.target.value);
+          el("valMilestoneTextSize").textContent = `${config.milestoneTextSize} px`;
+        });
+        el("rngMilestoneStrokeWidth").addEventListener("input", (e) => {
+          config.milestoneStrokeWidth = Number(e.target.value);
+          el("valMilestoneStrokeWidth").textContent = `${config.milestoneStrokeWidth} px`;
+        });
+        el("colorMilestoneText").addEventListener("input", (e) => (config.milestoneTextColor = e.target.value));
+        el("colorMilestoneStroke").addEventListener("input", (e) => (config.milestoneStrokeColor = e.target.value));
+        el("colorMilestonePlate").addEventListener("input", (e) => (config.milestonePlateColor = e.target.value));
+        el("chkMilestoneShowPlate").addEventListener("change", (e) => (config.milestoneShowPlate = e.target.checked));
+        el("rngMilestonePlateOpacity").addEventListener("input", (e) => {
+          const v = Number(e.target.value);
+          config.milestonePlateOpacity = v / 100;
+          el("valMilestonePlateOpacity").textContent = `${v}%`;
+        });
+        el("milestoneDurationMode").addEventListener("change", (e) => (config.milestoneDurationMode = e.target.value === "match_audio" ? "match_audio" : "fixed"));
+        el("rngMilestoneDuration").addEventListener("input", (e) => {
+          config.milestoneDurationSec = Number(e.target.value);
+          el("valMilestoneDuration").textContent = `${config.milestoneDurationSec.toFixed(1)} s`;
+        });
+        el("milestoneAlphaCurve").addEventListener("change", (e) => (config.milestoneAlphaCurve = e.target.value));
+        el("rngMilestoneOpacity").addEventListener("input", (e) => {
+          const v = Number(e.target.value);
+          config.milestoneOpacity = v / 100;
+          el("valMilestoneOpacity").textContent = `${v}%`;
+        });
+        el("rngMilestoneFadeIn").addEventListener("input", (e) => {
+          config.milestoneFadeInSec = Number(e.target.value);
+          el("valMilestoneFadeIn").textContent = `${config.milestoneFadeInSec.toFixed(2)} s`;
+        });
+        el("rngMilestoneFadeOut").addEventListener("input", (e) => {
+          config.milestoneFadeOutSec = Number(e.target.value);
+          el("valMilestoneFadeOut").textContent = `${config.milestoneFadeOutSec.toFixed(2)} s`;
+        });
+        el("milestoneAnim").addEventListener("change", (e) => (config.milestoneAnim = e.target.value));
+        el("milestoneIdleMotion").addEventListener("change", (e) => (config.milestoneIdleMotion = e.target.value));
 
         // Gameplay variants & dynamic rings (B5)
         el("gameplayPreset").addEventListener("change", (e) => {
@@ -8645,7 +9329,7 @@
           config.autoSave = e.target.checked;
           if (config.autoSave) {
             saveConfigNow();
-            ["sprites", "particleSprites", "bgImage", "introAudio", "collisionAudio", "escapeAudio", "bgmAudio", "milestoneAudio"].forEach(saveAssetSlotToDB);
+            ["sprites", "particleSprites", "milestoneImages", "bgImage", "introAudio", "collisionAudio", "escapeAudio", "bgmAudio", "milestoneAudio"].forEach(saveAssetSlotToDB);
             updateCacheStatus("已开启自动记忆");
           } else {
             try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
@@ -8710,9 +9394,11 @@
           await clearAllAssetsDB();
           spriteAssets.forEach((s) => s.url && URL.revokeObjectURL(s.url));
           particleSprites.forEach((s) => s.url && URL.revokeObjectURL(s.url));
+          milestoneImages.forEach((s) => s.url && URL.revokeObjectURL(s.url));
           if (bgImageEntry && bgImageEntry.url) URL.revokeObjectURL(bgImageEntry.url);
           spriteAssets.length = 0;
           particleSprites.length = 0;
+          milestoneImages.length = 0;
           bgImageEntry = null;
           bgCacheKey = "";
           introAudioEntry = null;
@@ -8720,11 +9406,14 @@
           audioBuffers.length = 0;
           escapeAudioBuffers.length = 0;
           milestoneAudioBuffers.length = 0;
+          milestonePreviewLock = false;
+          milestonePreviewIdx = 0;
           Object.assign(config, DEFAULT_CONFIG);
           syncControlsFromConfig();
           renderBgImageInfo();
           renderSpriteList();
           renderParticleSpriteList();
+          renderMilestoneImageList();
           renderIntroAudioInfo();
           renderBgmAudioInfo();
           renderAudioList();
@@ -8882,12 +9571,47 @@
         el("bgmResetMode").value = config.bgmResetMode;
 
         el("chkMilestoneEnabled").checked = !!config.milestoneEnabled;
+        el("chkMilestonePreviewLock").checked = !!milestonePreviewLock;
         el("txtMilestoneTargets").value = config.milestoneTargets;
         el("milestonePickMode").value = config.milestonePickMode;
         el("rngMilestoneVol").value = Math.round(config.milestoneVolume * 100);
         el("valMilestoneVol").textContent = `${Math.round(config.milestoneVolume * 100)}%`;
         el("milestoneFx").value = config.milestoneFx;
         el("txtMilestoneTpl").value = config.milestoneTpl;
+        el("milestoneLayer").value = config.milestoneLayer;
+        el("milestoneLayout").value = config.milestoneLayout;
+        el("milestonePosPreset").value = config.milestonePosPreset;
+        el("milestoneImgShape").value = config.milestoneImgShape;
+        el("rngMilestoneOffsetX").value = String(config.milestoneOffsetX);
+        el("valMilestoneOffsetX").textContent = `${config.milestoneOffsetX} px`;
+        el("rngMilestoneOffsetY").value = String(config.milestoneOffsetY);
+        el("valMilestoneOffsetY").textContent = `${config.milestoneOffsetY} px`;
+        el("rngMilestoneImgSize").value = String(config.milestoneImgSize);
+        el("valMilestoneImgSize").textContent = `${config.milestoneImgSize} px`;
+        el("rngMilestoneImgRot").value = String(config.milestoneImgRot);
+        el("valMilestoneImgRot").textContent = `${config.milestoneImgRot}°`;
+        el("rngMilestoneTextSize").value = String(config.milestoneTextSize);
+        el("valMilestoneTextSize").textContent = `${config.milestoneTextSize} px`;
+        el("rngMilestoneStrokeWidth").value = String(config.milestoneStrokeWidth);
+        el("valMilestoneStrokeWidth").textContent = `${config.milestoneStrokeWidth} px`;
+        el("colorMilestoneText").value = config.milestoneTextColor;
+        el("colorMilestoneStroke").value = config.milestoneStrokeColor;
+        el("colorMilestonePlate").value = config.milestonePlateColor;
+        el("chkMilestoneShowPlate").checked = !!config.milestoneShowPlate;
+        el("rngMilestonePlateOpacity").value = String(Math.round(config.milestonePlateOpacity * 100));
+        el("valMilestonePlateOpacity").textContent = `${Math.round(config.milestonePlateOpacity * 100)}%`;
+        el("milestoneDurationMode").value = config.milestoneDurationMode;
+        el("rngMilestoneDuration").value = String(config.milestoneDurationSec);
+        el("valMilestoneDuration").textContent = `${Number(config.milestoneDurationSec).toFixed(1)} s`;
+        el("milestoneAlphaCurve").value = config.milestoneAlphaCurve;
+        el("rngMilestoneOpacity").value = String(Math.round(config.milestoneOpacity * 100));
+        el("valMilestoneOpacity").textContent = `${Math.round(config.milestoneOpacity * 100)}%`;
+        el("rngMilestoneFadeIn").value = String(config.milestoneFadeInSec);
+        el("valMilestoneFadeIn").textContent = `${Number(config.milestoneFadeInSec).toFixed(2)} s`;
+        el("rngMilestoneFadeOut").value = String(config.milestoneFadeOutSec);
+        el("valMilestoneFadeOut").textContent = `${Number(config.milestoneFadeOutSec).toFixed(2)} s`;
+        el("milestoneAnim").value = config.milestoneAnim;
+        el("milestoneIdleMotion").value = config.milestoneIdleMotion;
 
         el("audioOverflowMode").value = config.audioOverflowMode;
         el("introAudioMode").value = config.introAudioMode;
@@ -9162,6 +9886,64 @@
         });
       }
 
+      function renderMilestoneImageList() {
+        const list = el("milestoneImageList");
+        if (!list) return;
+        list.innerHTML = "";
+        const enabledList = milestoneImages.filter((s) => s.enabled !== false);
+        el("milestoneImageLabel").textContent =
+          milestoneImages.length === 0 ? "未导入" : `已导入 ${milestoneImages.length} 张（启用 ${enabledList.length}）`;
+        milestoneImages.forEach((s, idx) => {
+          const chip = document.createElement("div");
+          chip.className = "thumb-chip" + (s.enabled === false ? " disabled" : "");
+          chip.title = `${s.name}（点击预览此图，左上角停用/启用，拖拽排序）`;
+          const img = document.createElement("img");
+          img.src = s.url;
+          chip.addEventListener("click", () => {
+            const enIdx = milestoneImages.filter((it) => it.enabled !== false).indexOf(s);
+            if (enIdx >= 0) milestonePreviewIdx = enIdx;
+            if (!milestonePreviewLock) {
+              milestonePreviewLock = true;
+              el("chkMilestonePreviewLock").checked = true;
+            }
+            milestoneBanner = null;
+            showToast(`正在预览彩蛋图：${s.name}`);
+          });
+          const tog = document.createElement("button");
+          tog.className = "tog";
+          tog.type = "button";
+          tog.title = s.enabled === false ? "重新启用" : "临时停用";
+          tog.textContent = s.enabled === false ? "⊘" : "✓";
+          tog.onclick = (ev) => {
+            ev.stopPropagation();
+            s.enabled = s.enabled === false;
+            renderMilestoneImageList();
+            saveAssetSlotToDB("milestoneImages");
+          };
+          const rm = document.createElement("button");
+          rm.className = "rm";
+          rm.type = "button";
+          rm.textContent = "×";
+          rm.onclick = (ev) => {
+            ev.stopPropagation();
+            userTouchedSlots.add("milestoneImages");
+            URL.revokeObjectURL(s.url);
+            milestoneImages.splice(idx, 1);
+            milestonePreviewIdx = 0;
+            renderMilestoneImageList();
+            saveAssetSlotToDB("milestoneImages");
+          };
+          attachChipReorder(chip, "milestoneImages", milestoneImages, idx, () => {
+            renderMilestoneImageList();
+            saveAssetSlotToDB("milestoneImages");
+          });
+          chip.appendChild(img);
+          chip.appendChild(tog);
+          chip.appendChild(rm);
+          list.appendChild(chip);
+        });
+      }
+
       function renderPoolAudioList(listId, labelId, poolKey, pool, testFn, emptyLabel, onRemove) {
         const list = el(listId);
         list.innerHTML = "";
@@ -9327,6 +10109,7 @@
           balls.forEach((b) => { if (!b.sprite) b.sprite = pickSprite(); });
         }
         restoredTotal += await loadImgSlot("particleSprites", particleSprites, renderParticleSpriteList);
+        restoredTotal += await loadImgSlot("milestoneImages", milestoneImages, renderMilestoneImageList);
 
         if (!userTouchedSlots.has("bgImage")) {
           const bgItems = await readSlot("bgImage");
@@ -9392,6 +10175,7 @@
       renderIntroAudioInfo();
       renderBgmAudioInfo();
       renderParticleSpriteList();
+      renderMilestoneImageList();
       renderAudioList();
       renderEscapeAudioList();
       renderMilestoneAudioList();
