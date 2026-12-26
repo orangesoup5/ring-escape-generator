@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>旋转缺口圆环逃离生成器 v3.8（零依赖离线版）</title>
+  <title>旋转缺口圆环逃离生成器 v3.9（零依赖离线版）</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ffffff'/%3E%3Cpath d='M48 16 A22 22 0 1 1 32 10' fill='none' stroke='%23111827' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%23ff8fb1' stroke='%23e60012' stroke-width='2'/%3E%3C/svg%3E" />
   <style>
     :root {
@@ -588,6 +588,26 @@
       gap: 8px;
     }
 
+    .range-num-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .range-num-row input[type="range"] {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .range-num-row input[type="number"] {
+      width: 78px;
+      flex-shrink: 0;
+      padding: 5px 7px;
+      font-size: 12px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
     .color-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -1165,7 +1185,7 @@
       <div class="stage-header">
         <div class="brand">
           <h1>旋转缺口圆环逃离生成器</h1>
-          <p>v3.8 · 零外部依赖离线版 · 里程碑图文彩蛋 · 独立双轨预设 · 防吞音独立音轨</p>
+          <p>v3.9 · 零外部依赖离线版 · 相对运动镜头 · 多层同心环 · 里程碑图文彩蛋 · 双轨预设</p>
         </div>
         <div id="statusPill" class="status-pill">
           <span class="status-dot"></span>
@@ -1361,7 +1381,7 @@
           </div>
           <div class="field">
             <label>圆环大小（半径） <span class="val" id="valRingRadiusQuick">1.00× (383px)</span></label>
-            <input type="range" id="rngRingRadiusQuick" min="160" max="490" step="1" value="383" />
+            <input type="range" id="rngRingRadiusQuick" min="80" max="490" step="1" value="383" />
           </div>
         </div>
       </details>
@@ -1750,8 +1770,11 @@
 
           <div class="field-row">
             <div class="field">
-              <label>图片大小 <span class="val" id="valMilestoneImgSize">300 px</span></label>
-              <input type="range" id="rngMilestoneImgSize" min="80" max="900" step="10" value="300" />
+              <label for="numMilestoneImgSize">图片大小 <span class="val" id="valMilestoneImgSize">300 px</span></label>
+              <div class="range-num-row">
+                <input type="range" id="rngMilestoneImgSize" min="80" max="2400" step="10" value="300" />
+                <input type="number" id="numMilestoneImgSize" min="20" max="8000" step="10" value="300" title="可自由输入任意数字，最高 8000px" />
+              </div>
             </div>
             <div class="field">
               <label>图片旋转 <span class="val" id="valMilestoneImgRot">0°</span></label>
@@ -1997,12 +2020,8 @@
           </div>
           <div class="field-row">
             <div class="field">
-              <label for="ringLayerCount">同心圆环层数</label>
-              <select id="ringLayerCount">
-                <option value="1" selected>1 层（经典单环）</option>
-                <option value="2">2 层（双层同心环）</option>
-                <option value="3">3 层（三层套娃）</option>
-              </select>
+              <label for="ringLayerCount">同心圆环层数（1–30 圈）</label>
+              <input type="number" id="ringLayerCount" min="1" max="30" step="1" value="1" />
             </div>
             <div class="field">
               <label for="ringGapCount">每环缺口数量</label>
@@ -2014,6 +2033,28 @@
               </select>
             </div>
           </div>
+          <div class="field">
+            <label for="ringLayoutMode">多层圆环排布方式</label>
+            <select id="ringLayoutMode">
+              <option value="expand" selected>向外逐层扩展（固定层间距 · 绝配相对镜头）</option>
+              <option value="subdivide">画幅内向里等分（最外环半径固定）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="numRingLayerGap">层间距（外扩模式） <span class="val" id="valRingLayerGap">160 px</span></label>
+            <div class="range-num-row">
+              <input type="range" id="rngRingLayerGap" min="60" max="400" step="5" value="160" />
+              <input type="number" id="numRingLayerGap" min="40" max="1000" step="5" value="160" title="可自由输入层间距（40–1000 px）" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="numGapAngleQuick">圆环缺口角度大小（同步物理区） <span class="val" id="valGapAngleQuick">62°</span></label>
+            <div class="range-num-row">
+              <input type="range" id="rngGapAngleQuick" min="15" max="160" step="1" value="62" />
+              <input type="number" id="numGapAngleQuick" min="10" max="180" step="1" value="62" title="可自由输入缺口角度（10–180°）" />
+            </div>
+          </div>
+          <div id="ringCorridorHint" class="sub-note" style="display:none;padding:6px 9px;font-size:11px;"></div>
           <div class="field-row">
             <div class="field">
               <label for="multiRingSpawnRule">多层增殖规则</label>
@@ -2070,7 +2111,55 @@
             </div>
           </div>
           <div class="sub-note" style="padding:6px 9px;font-size:11px;">
-            提示：保持默认「经典单环 / 单缺口 / 变化量为 0」时，全部 Seed 轨迹与历史版本完全一致。
+            提示：保持默认「1 圈 / 1 缺口 / 变化量为 0」时，全部 Seed 轨迹与历史版本完全一致。多层同心环现支持真实双向高弹性碰撞（可从内环缺口掉回内层）。
+          </div>
+        </div>
+      </details>
+
+      <!-- Relative-Motion Camera [fx] (v3.9) -->
+      <details class="section" data-tab="fx" open>
+        <summary>相对运动摄像头（镜头跟随）</summary>
+        <div class="section-body">
+          <label class="check-row">
+            <input type="checkbox" id="chkCameraEnabled" />
+            启用相对运动摄像头（锁定小球视角，看着像世界在动）
+          </label>
+          <div class="field">
+            <label for="numCameraZoom">摄像头缩放（视野大小） <span class="val" id="valCameraZoom">1.00×</span></label>
+            <div class="range-num-row">
+              <input type="range" id="rngCameraZoom" min="0.25" max="3.00" step="0.05" value="1.00" />
+              <input type="number" id="numCameraZoom" min="0.15" max="6.00" step="0.05" value="1.00" title="越小视野越广，越大特写越近（0.15–6.00×）" />
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="cameraTarget">镜头跟踪目标</label>
+              <select id="cameraTarget">
+                <option value="first" selected>死锁 1 号主角球</option>
+                <option value="outermost">环内最靠外突围球</option>
+                <option value="latest">最新出生球</option>
+                <option value="centroid">环内群体重心</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="cameraOnEscape">1 号球飞出最外环后</label>
+              <select id="cameraOnEscape">
+                <option value="keep_following" selected>继续追 1 号球</option>
+                <option value="switch_inside">自动切回环内下一个球</option>
+                <option value="return_ring">回到圆环中心</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>镜头跟随平滑度 <span class="val" id="valCameraSmooth">0%（纯相对运动）</span></label>
+            <input type="range" id="rngCameraSmooth" min="0" max="95" step="5" value="0" />
+          </div>
+          <div class="field-row" style="align-items:center;">
+            <label class="check-row"><input type="checkbox" id="chkCameraWorldBg" checked /> 背景图随镜头移动</label>
+            <label class="check-row"><input type="checkbox" id="chkCameraGrid" checked /> 纯色模式显示世界网格</label>
+          </div>
+          <div class="sub-note" style="padding:6px 9px;font-size:11px;">
+            顶部三行标题、计数与里程碑彩蛋始终固定在屏幕原位（HUD 不乱跑）；建议搭配 5–15 圈外扩同心环与 0.5×–1.0× 视野食用。
           </div>
         </div>
       </details>
@@ -2081,7 +2170,7 @@
         <div class="section-body">
           <div class="field">
             <label>圆环大小（半径） <span class="val" id="valRingRadius">1.00× (383px)</span></label>
-            <input type="range" id="rngRingRadius" min="160" max="490" step="1" value="383" />
+            <input type="range" id="rngRingRadius" min="80" max="490" step="1" value="383" />
           </div>
           <div class="field-row">
             <div class="field">
@@ -2256,7 +2345,7 @@
           </div>
           <div class="field">
             <label>缺口角度大小 <span class="val" id="valGapAngle">62°</span></label>
-            <input type="range" id="rngGapAngle" min="25" max="130" step="1" value="62" />
+            <input type="range" id="rngGapAngle" min="15" max="160" step="1" value="62" />
           </div>
           <div class="field">
             <label>初始缺口位置（0°=右，-90°=上） <span class="val" id="valInitGap">-45°</span></label>
@@ -2625,6 +2714,10 @@
       const GAMEPLAY_PRESETS = {
         classic_single: {
           ringLayerCount: 1,
+          ringLayoutMode: "expand",
+          ringLayerGap: 160,
+          ringRadius: RING_R,
+          spriteRadius: 58,
           ringGapCount: 1,
           multiRingSpawnRule: "outer_only",
           layerPhaseDeg: 120,
@@ -2639,6 +2732,10 @@
         },
         double_rings: {
           ringLayerCount: 2,
+          ringLayoutMode: "expand",
+          ringLayerGap: 170,
+          ringRadius: 215,
+          spriteRadius: 58,
           ringGapCount: 1,
           multiRingSpawnRule: "outer_only",
           layerPhaseDeg: 150,
@@ -2653,6 +2750,10 @@
         },
         triple_rings: {
           ringLayerCount: 3,
+          ringLayoutMode: "expand",
+          ringLayerGap: 150,
+          ringRadius: 145,
+          spriteRadius: 42,
           ringGapCount: 1,
           multiRingSpawnRule: "outer_only",
           layerPhaseDeg: 120,
@@ -2667,6 +2768,10 @@
         },
         double_rings_frenzy: {
           ringLayerCount: 2,
+          ringLayoutMode: "expand",
+          ringLayerGap: 170,
+          ringRadius: 215,
+          spriteRadius: 58,
           ringGapCount: 1,
           multiRingSpawnRule: "every_layer",
           layerPhaseDeg: 180,
@@ -2681,6 +2786,10 @@
         },
         shrinking_trap: {
           ringLayerCount: 1,
+          ringLayoutMode: "expand",
+          ringLayerGap: 160,
+          ringRadius: RING_R,
+          spriteRadius: 58,
           ringGapCount: 1,
           multiRingSpawnRule: "outer_only",
           layerPhaseDeg: 120,
@@ -2695,6 +2804,10 @@
         },
         dual_gap_shrink: {
           ringLayerCount: 1,
+          ringLayoutMode: "expand",
+          ringLayerGap: 160,
+          ringRadius: RING_R,
+          spriteRadius: 58,
           ringGapCount: 2,
           multiRingSpawnRule: "outer_only",
           layerPhaseDeg: 120,
@@ -2746,8 +2859,10 @@
         spawnCount: 2,
         pauseOnReset: true,
         outerRingCollision: true,
-        // Gameplay variants (B5)
+        // Gameplay variants (B5, v3.9)
         ringLayerCount: 1,
+        ringLayoutMode: "expand",
+        ringLayerGap: 160,
         ringGapCount: 1,
         multiRingSpawnRule: "outer_only",
         layerPhaseDeg: 120,
@@ -2759,6 +2874,14 @@
         dynReverseOnEscape: false,
         ballSizeMode: "fixed",
         ballShrinkPct: 0,
+        // Relative-motion camera (v3.9)
+        cameraEnabled: false,
+        cameraZoom: 1.0,
+        cameraTarget: "first",
+        cameraOnEscape: "keep_following",
+        cameraSmooth: 0,
+        cameraWorldBg: true,
+        cameraGrid: true,
         // Ring visual FX (B1)
         ringStyle: "solid",
         ringColor2: "#ff4d79",
@@ -3674,10 +3797,17 @@
       let running = false;
       let nextBallId = 1;
 
-      // Offscreen caches (A6, B2)
+      // Offscreen caches (A6, B2, v3.9)
       let bgCacheCanvas = null;
       let bgCacheKey = "";
+      let worldBgPatternCanvas = null;
+      let worldBgPatternKey = "";
       const glowStampCache = new Map();
+
+      // Relative-motion camera runtime state (v3.9)
+      let camX = ringCx;
+      let camY = ringCy;
+      let camTrackedBallId = 1;
 
       // FPS tracker
       let lastFrameTime = performance.now();
@@ -4434,6 +4564,8 @@
             loadedMilestoneImageCount: milestoneImages.length,
             loadedMilestoneAudioCount: milestoneAudioBuffers.length,
             ringLayers: ringLayers.length,
+            cameraEnabled: !!config.cameraEnabled,
+            cameraZoom: Number(config.cameraZoom) || 1,
             totalTriggers: totalAudioTriggers,
             activeVoices: activeVoicesList.length,
             peakLevel: Number(lastMeasuredPeak.toFixed(4)),
@@ -4451,6 +4583,7 @@
         const dy = newRingCy - ringCy;
 
         if (preserveState && dy !== 0) {
+          camY += dy;
           for (const b of balls) {
             b.y += dy;
             b.prevY += dy;
@@ -4525,30 +4658,47 @@
         }
       }
 
-      function getLayerRadiusRatios(count) {
-        if (count === 2) return [0.65, 1.0];
-        if (count === 3) return [0.46, 0.73, 1.0];
-        return [1.0];
+      function getRingLayerRadii(count, baseR) {
+        if (count <= 1) return [baseR];
+        const radii = new Array(count);
+        if (config.ringLayoutMode === "subdivide") {
+          const minInner = Math.min(
+            baseR * 0.72,
+            Math.max(baseR * 0.28, getEffectiveHitboxRadius(1) * 1.35 + config.ringWidth * 0.5)
+          );
+          const span = Math.max(20, baseR - minInner);
+          for (let k = 0; k < count; k++) {
+            radii[k] = minInner + (span * k) / (count - 1);
+          }
+          return radii;
+        }
+        // Default "expand": fixed corridor step outward so 2–30 rings all stay spacious & bouncy!
+        const gap = Math.max(40, Math.min(1000, Number(config.ringLayerGap) || 160));
+        for (let k = 0; k < count; k++) {
+          radii[k] = baseR + k * gap;
+        }
+        return radii;
       }
 
       function updateRingLayerRadiiAndSpeeds() {
-        const count = Math.max(1, Math.min(3, Number(config.ringLayerCount) || 1));
-        const ratios = getLayerRadiusRatios(count);
+        const count = Math.max(1, Math.min(30, Math.round(Number(config.ringLayerCount) || 1)));
+        const radii = getRingLayerRadii(count, curBaseRingR);
         for (let k = 0; k < ringLayers.length; k++) {
-          ringLayers[k].r = curBaseRingR * (ratios[k] || 1);
+          ringLayers[k].r = radii[k] !== undefined ? radii[k] : (curBaseRingR + k * 160);
           if (k === 0) {
             ringLayers[k].speedDeg = curSpeedSign * curSpeedMag;
           } else {
             const alt = config.layerAltDir && (k % 2 === 1) ? -1 : 1;
-            ringLayers[k].speedDeg = curSpeedSign * curSpeedMag * Math.pow(config.layerSpeedMul, k) * alt;
+            const mul = Math.max(0.25, Math.min(2.5, Math.pow(config.layerSpeedMul, k)));
+            ringLayers[k].speedDeg = curSpeedSign * curSpeedMag * mul * alt;
           }
         }
       }
 
       function initRingLayers() {
-        const count = Math.max(1, Math.min(3, Number(config.ringLayerCount) || 1));
-        const ratios = getLayerRadiusRatios(count);
-        curBaseRingR = Math.max(120, Math.min(500, Number(config.ringRadius) || RING_R));
+        const count = Math.max(1, Math.min(30, Math.round(Number(config.ringLayerCount) || 1)));
+        curBaseRingR = Math.max(80, Math.min(500, Number(config.ringRadius) || RING_R));
+        const radii = getRingLayerRadii(count, curBaseRingR);
         curGapAngleDeg = Number(config.gapAngleDeg) || 62;
         curSpeedMag = Math.abs(Number(config.ringSpeedDeg) || 0);
         curSpeedSign = (Number(config.ringSpeedDeg) || 0) < 0 ? -1 : 1;
@@ -4560,11 +4710,12 @@
             ? (config.initGapDeg * Math.PI) / 180
             : normalizeAngle(((config.initGapDeg + k * config.layerPhaseDeg) * Math.PI) / 180);
           const alt = config.layerAltDir && (k % 2 === 1) ? -1 : 1;
+          const mul = k === 0 ? 1 : Math.max(0.25, Math.min(2.5, Math.pow(config.layerSpeedMul, k)));
           const speedDeg = k === 0
             ? curSpeedSign * curSpeedMag
-            : curSpeedSign * curSpeedMag * Math.pow(config.layerSpeedMul, k) * alt;
+            : curSpeedSign * curSpeedMag * mul * alt;
           ringLayers.push({
-            r: curBaseRingR * ratios[k],
+            r: radii[k],
             gapCenter: gc,
             prevGapCenter: gc,
             speedDeg,
@@ -4778,6 +4929,7 @@
           r: radius,
           scaleFactor: sf,
           ringStage: 0,
+          maxRingStage: 0,
           escaped: false,
           spawnAge,
           prevSpawnAge: spawnAge,
@@ -4898,6 +5050,9 @@
         accumulator = 0;
         escapedTotal = 0;
         nextBallId = 1;
+        camX = ringCx;
+        camY = ringCy;
+        camTrackedBallId = 1;
 
         const initVx = (rng() - 0.5) * 320 + (rng() > 0.5 ? 120 : -120);
         const initVy = -140 - rng() * 140;
@@ -5028,6 +5183,7 @@
       }
 
       function resolveBallPairImpulse(a, b, e) {
+        if (ringLayers.length > 1 && a.ringStage !== b.ringStage) return;
         const dx = b.x - a.x;
         const dy = b.y - a.y;
         const minD = a.r + b.r;
@@ -5152,8 +5308,11 @@
               }
             }
 
-            // Outer-wall collision against the ring layer directly behind the ball (single escaped OR multi-ring corridor)
-            if (config.outerRingCollision && b.ringStage > 0) {
+            // Inner boundary collision against the ring layer directly behind the ball:
+            // - For balls still between concentric rings (!b.escaped): TRUE TWO-WAY full-elasticity rebound + gap re-entry!
+            // - For balls already outside the outermost ring (b.escaped): respects config.outerRingCollision.
+            if (b.ringStage > 0 && (!b.escaped || config.outerRingCollision)) {
+              const isInterior = !b.escaped;
               const prevLayerIdx = b.ringStage - 1;
               const pLayer = ringLayers[prevLayerIdx];
               const pTips = layerTips[prevLayerIdx];
@@ -5177,16 +5336,17 @@
                     const rvy = b.vy - tip.vy * 0.35;
                     const vn = rvx * nx + rvy * ny;
                     if (vn < 0) {
-                      const j = -(1 + Math.min(0.88, config.bounce * 0.85)) * vn;
+                      const restitution = isInterior ? config.bounce : Math.min(0.88, config.bounce * 0.85);
+                      const j = -(1 + restitution) * vn;
                       b.vx += j * nx;
                       b.vy += j * ny;
-                      clampSpeed(b, outerMaxSpeed);
+                      clampSpeed(b, isInterior ? maxSpeed : outerMaxSpeed);
                       if (config.motionMode === "rotate" || config.motionMode === "both") {
                         b.angVel += (fxRng() - 0.5) * 3.2;
                       }
                       applySquash(b, nx, ny, Math.abs(vn));
-                      if (Math.abs(vn) > 140) {
-                        triggerSound("wall", Math.min(0.75, Math.abs(vn) / 1000));
+                      if (isInterior || Math.abs(vn) > 140) {
+                        triggerSound("wall", Math.min(isInterior ? 1 : 0.75, Math.abs(vn) / 900));
                       }
                     }
                   }
@@ -5206,31 +5366,54 @@
                     if (vn < 0) {
                       const tx = -ny;
                       const ty = nx;
-                      const vt = b.vx * tx + b.vy * ty + pRadPerSec * 18;
-                      const newVn = -vn * Math.min(0.85, config.bounce * 0.82);
+                      const vt = b.vx * tx + b.vy * ty + pRadPerSec * (isInterior ? 14 : 18);
+                      const newVn = isInterior
+                        ? Math.max(Math.abs(vn) * config.bounce, minSpeed * 0.55)
+                        : -vn * Math.min(0.85, config.bounce * 0.82);
                       b.vx = newVn * nx + vt * tx;
                       b.vy = newVn * ny + vt * ty;
-                      clampSpeed(b, outerMaxSpeed);
+                      if (isInterior) {
+                        const spd = Math.hypot(b.vx, b.vy);
+                        if (spd < minSpeed) {
+                          const s = minSpeed / Math.max(1, spd);
+                          b.vx *= s;
+                          b.vy *= s;
+                        } else if (spd > maxSpeed) {
+                          const s = maxSpeed / spd;
+                          b.vx *= s;
+                          b.vy *= s;
+                        }
+                      } else {
+                        clampSpeed(b, outerMaxSpeed);
+                      }
                       if (config.motionMode === "rotate" || config.motionMode === "both") {
                         b.angVel = Math.max(-7, Math.min(7, (vt / 180) * 0.6 + (fxRng() - 0.5) * 2));
                       }
                       applySquash(b, nx, ny, Math.abs(vn));
-                      if (Math.abs(vn) > 140) {
-                        triggerSound("wall", Math.min(0.75, Math.abs(vn) / 1000));
+                      if (isInterior || Math.abs(vn) > 140) {
+                        triggerSound("wall", Math.min(isInterior ? 1 : 0.75, Math.abs(vn) / 850));
                       }
                     }
-                  } else if (diff < gapHalf && dist < pLayer.r + halfStroke) {
-                    b.x = ringCx + nx * (pLayer.r + halfStroke);
-                    b.y = ringCy + ny * (pLayer.r + halfStroke);
-                    const vn = b.vx * nx + b.vy * ny;
-                    if (vn < 0) {
-                      const tx = -ny;
-                      const ty = nx;
-                      const vt = b.vx * tx + b.vy * ty;
-                      const newVn = Math.max(Math.abs(vn) * 0.65, 160);
-                      b.vx = newVn * nx + vt * tx;
-                      b.vy = newVn * ny + vt * ty;
-                      clampSpeed(b, outerMaxSpeed);
+                  } else if (diff < gapHalf) {
+                    if (isInterior) {
+                      const vn = b.vx * nx + b.vy * ny;
+                      if (dist < pLayer.r - halfStroke * 0.15 && vn < 0) {
+                        b.ringStage = prevLayerIdx;
+                        continue;
+                      }
+                    } else if (dist < pLayer.r + halfStroke) {
+                      b.x = ringCx + nx * (pLayer.r + halfStroke);
+                      b.y = ringCy + ny * (pLayer.r + halfStroke);
+                      const vn = b.vx * nx + b.vy * ny;
+                      if (vn < 0) {
+                        const tx = -ny;
+                        const ty = nx;
+                        const vt = b.vx * tx + b.vy * ty;
+                        const newVn = Math.max(Math.abs(vn) * 0.65, 160);
+                        b.vx = newVn * nx + vt * tx;
+                        b.vy = newVn * ny + vt * ty;
+                        clampSpeed(b, outerMaxSpeed);
+                      }
                     }
                   }
                 }
@@ -5250,9 +5433,11 @@
 
             if (dist >= cLayer.r) {
               b.ringStage = stageIdx + 1;
+              const isNewBreak = b.ringStage > (b.maxRingStage || 0);
+              if (isNewBreak) b.maxRingStage = b.ringStage;
               const isOuter = b.ringStage >= layerCount;
               if (isOuter) b.escaped = true;
-              crossedEvents.push({ ball: b, layerIdx: stageIdx, isOuter });
+              crossedEvents.push({ ball: b, layerIdx: stageIdx, isOuter, isNewBreak });
               continue;
             }
 
@@ -5283,12 +5468,18 @@
               }
               if (Math.hypot(b.x - ringCx, b.y - ringCy) >= cLayer.r - halfStroke * 0.15) {
                 b.ringStage = stageIdx + 1;
+                const isNewBreak = b.ringStage > (b.maxRingStage || 0);
+                if (isNewBreak) b.maxRingStage = b.ringStage;
                 const isOuter = b.ringStage >= layerCount;
                 if (isOuter) b.escaped = true;
-                crossedEvents.push({ ball: b, layerIdx: stageIdx, isOuter });
+                crossedEvents.push({ ball: b, layerIdx: stageIdx, isOuter, isNewBreak });
               }
             } else {
-              const limit = cLayer.r - halfStroke - b.r;
+              let limit = cLayer.r - halfStroke - b.r;
+              if (stageIdx > 0) {
+                const innerOuter = ringLayers[stageIdx - 1].r + halfStroke + b.r;
+                if (limit < innerOuter) limit = (ringLayers[stageIdx - 1].r + cLayer.r) * 0.5;
+              }
               if (dist > limit && dist > 0.0001) {
                 const nx = dx / dist;
                 const ny = dy / dist;
@@ -5338,7 +5529,7 @@
               spawnStars(eb.x, eb.y, config.particleCount);
               triggerSound("escape", 1);
 
-              const shouldSpawn = ev.isOuter || config.multiRingSpawnRule === "every_layer";
+              const shouldSpawn = ev.isOuter || (config.multiRingSpawnRule === "every_layer" && ev.isNewBreak);
               if (ev.isOuter) escapedTotal++;
 
               if (shouldSpawn) {
@@ -5452,14 +5643,23 @@
           ripples.length = 0;
         }
 
-        // Remove off-screen escaped balls (dynamic bounds for 1:1 / 9:16)
-        balls = balls.filter(
-          (b) =>
-            !(
-              b.escaped &&
-              (b.y - b.r > logicalH + 100 || b.x + b.r < -140 || b.x - b.r > LOGICAL_W + 140)
-            )
-        );
+        // Remove off-screen escaped balls (dynamic bounds for 1:1 / 9:16, expanded for N-rings & camera mode)
+        const outermostR = ringLayers.length > 0 ? ringLayers[ringLayers.length - 1].r : RING_R;
+        const expandedBounds = ringLayers.length > 1 || config.cameraEnabled;
+        const keepFirstForever =
+          config.cameraEnabled &&
+          config.cameraTarget === "first" &&
+          config.cameraOnEscape === "keep_following";
+        balls = balls.filter((b) => {
+          if (!b.escaped) return true;
+          if (keepFirstForever && b.id === camTrackedBallId) {
+            return Math.hypot(b.x - ringCx, b.y - ringCy) < outermostR + 8000;
+          }
+          if (expandedBounds) {
+            return Math.hypot(b.x - ringCx, b.y - ringCy) < outermostR + 500;
+          }
+          return !(b.y - b.r > logicalH + 100 || b.x + b.r < -140 || b.x - b.r > LOGICAL_W + 140);
+        });
       }
 
       function updateScrubberUI() {
@@ -5508,6 +5708,7 @@
           rng, fxRng, balls, particles, ripples, ringLayers,
           curBaseRingR, curGapAngleDeg, curSpeedMag, curSpeedSign, curBallScale,
           gapCenter, prevGapCenter, simTime, escapedTotal, nextBallId,
+          camX, camY, camTrackedBallId,
           introHoldRemaining, running, lastDisplayedCount, countPopAnim,
           screenShake, milestoneBanner, triggeredMilestones, spriteCycleIdx,
         };
@@ -5519,6 +5720,7 @@
         curSpeedMag = s.curSpeedMag; curSpeedSign = s.curSpeedSign; curBallScale = s.curBallScale;
         gapCenter = s.gapCenter; prevGapCenter = s.prevGapCenter; simTime = s.simTime;
         escapedTotal = s.escapedTotal; nextBallId = s.nextBallId;
+        camX = s.camX; camY = s.camY; camTrackedBallId = s.camTrackedBallId;
         introHoldRemaining = s.introHoldRemaining; running = s.running;
         lastDisplayedCount = s.lastDisplayedCount; countPopAnim = s.countPopAnim;
         screenShake = s.screenShake; milestoneBanner = s.milestoneBanner;
@@ -6072,6 +6274,162 @@
         ctx.restore();
       }
 
+      let lastRenderDt = FIXED_DT;
+
+      function resolveCameraTargetPos(alpha) {
+        if (balls.length === 0) return { x: ringCx, y: ringCy };
+        const lerpB = (b) => ({
+          x: b.prevX + (b.x - b.prevX) * alpha,
+          y: b.prevY + (b.y - b.prevY) * alpha,
+        });
+        const mode = config.cameraTarget || "first";
+        if (mode === "first") {
+          let b = balls.find((x) => x.id === camTrackedBallId) || null;
+          if (b && b.escaped) {
+            if (config.cameraOnEscape === "return_ring") {
+              return { x: ringCx, y: ringCy };
+            }
+            if (config.cameraOnEscape === "switch_inside") {
+              const inside = balls.find((x) => !x.escaped);
+              if (inside) {
+                camTrackedBallId = inside.id;
+                b = inside;
+              } else {
+                return { x: ringCx, y: ringCy };
+              }
+            }
+          } else if (!b) {
+            const inside = balls.find((x) => !x.escaped);
+            if (inside) {
+              camTrackedBallId = inside.id;
+              b = inside;
+            } else if (config.cameraOnEscape === "keep_following") {
+              b = balls[0];
+              camTrackedBallId = b.id;
+            } else {
+              return { x: ringCx, y: ringCy };
+            }
+          }
+          return lerpB(b);
+        }
+        if (mode === "outermost") {
+          const inside = balls.filter((x) => !x.escaped);
+          if (inside.length === 0) return lerpB(balls[0]);
+          let best = inside[0];
+          let bestScore = -1;
+          for (const it of inside) {
+            const sc = it.ringStage * 100000 + Math.hypot(it.x - ringCx, it.y - ringCy);
+            if (sc > bestScore) { bestScore = sc; best = it; }
+          }
+          camTrackedBallId = best.id;
+          return lerpB(best);
+        }
+        if (mode === "latest") {
+          const inside = balls.filter((x) => !x.escaped);
+          const pick = inside.length > 0 ? inside[inside.length - 1] : balls[balls.length - 1];
+          camTrackedBallId = pick.id;
+          return lerpB(pick);
+        }
+        // centroid
+        const inside = balls.filter((x) => !x.escaped);
+        const list = inside.length > 0 ? inside : balls;
+        let sx = 0;
+        let sy = 0;
+        for (const it of list) {
+          sx += it.prevX + (it.x - it.prevX) * alpha;
+          sy += it.prevY + (it.y - it.prevY) * alpha;
+        }
+        return { x: sx / list.length, y: sy / list.length };
+      }
+
+      function ensureWorldBgTile() {
+        if (config.bgMode !== "image" || !bgImageEntry || !bgImageEntry.img.complete || bgImageEntry.img.naturalWidth === 0) {
+          return null;
+        }
+        const cw = LOGICAL_W;
+        const ch = logicalH;
+        const key = `${cw}x${ch}|${bgImageEntry.id}|${config.bgBlur}|${config.bgDim}|${config.bgOpacity}|${config.bgColor}`;
+        if (worldBgPatternCanvas && worldBgPatternKey === key) return worldBgPatternCanvas;
+
+        if (!worldBgPatternCanvas) worldBgPatternCanvas = document.createElement("canvas");
+        // 2x2 mirror-seamless tile so camera panning across 10–30 rings never shows harsh seams
+        worldBgPatternCanvas.width = cw * 2;
+        worldBgPatternCanvas.height = ch * 2;
+        const tctx = worldBgPatternCanvas.getContext("2d");
+        tctx.fillStyle = config.bgColor;
+        tctx.fillRect(0, 0, cw * 2, ch * 2);
+
+        const single = document.createElement("canvas");
+        single.width = cw;
+        single.height = ch;
+        const sctx = single.getContext("2d");
+        sctx.fillStyle = config.bgColor;
+        sctx.fillRect(0, 0, cw, ch);
+        const img = bgImageEntry.img;
+        const s = Math.max(cw / img.naturalWidth, ch / img.naturalHeight);
+        const dw = img.naturalWidth * s;
+        const dh = img.naturalHeight * s;
+        sctx.save();
+        sctx.globalAlpha = Math.max(0.1, Math.min(1, Number(config.bgOpacity) || 1));
+        if (config.bgBlur > 0 && "filter" in sctx) {
+          sctx.filter = `blur(${config.bgBlur.toFixed(1)}px)`;
+        }
+        sctx.drawImage(img, (cw - dw) * 0.5, (ch - dh) * 0.5, dw, dh);
+        sctx.restore();
+        const dim = Number(config.bgDim) || 0;
+        if (dim > 0) {
+          sctx.fillStyle = `rgba(0, 0, 0, ${Math.min(0.85, dim / 100).toFixed(3)})`;
+          sctx.fillRect(0, 0, cw, ch);
+        } else if (dim < 0) {
+          sctx.fillStyle = `rgba(255, 255, 255, ${Math.min(0.85, -dim / 100).toFixed(3)})`;
+          sctx.fillRect(0, 0, cw, ch);
+        }
+
+        // Draw 4 mirrored quadrants
+        tctx.drawImage(single, 0, 0);
+        tctx.save(); tctx.translate(cw * 2, 0); tctx.scale(-1, 1); tctx.drawImage(single, 0, 0); tctx.restore();
+        tctx.save(); tctx.translate(0, ch * 2); tctx.scale(1, -1); tctx.drawImage(single, 0, 0); tctx.restore();
+        tctx.save(); tctx.translate(cw * 2, ch * 2); tctx.scale(-1, -1); tctx.drawImage(single, 0, 0); tctx.restore();
+
+        worldBgPatternKey = key;
+        return worldBgPatternCanvas;
+      }
+
+      function drawWorldGrid(viewCamX, viewCamY, zoom) {
+        const bgRgb = hexToRgb(config.bgColor || "#ffffff");
+        const lum = (0.299 * bgRgb.r + 0.587 * bgRgb.g + 0.114 * bgRgb.b) / 255;
+        const gridColor = lum < 0.45 ? "rgba(255, 255, 255, 0.11)" : "rgba(17, 24, 39, 0.08)";
+        const spacing = 120;
+        const halfW = (LOGICAL_W * 0.5) / Math.max(0.1, zoom) + spacing;
+        const halfH = (logicalH * 0.5) / Math.max(0.1, zoom) + spacing;
+        const minX = Math.floor((viewCamX - halfW) / spacing) * spacing;
+        const maxX = Math.ceil((viewCamX + halfW) / spacing) * spacing;
+        const minY = Math.floor((viewCamY - halfH) / spacing) * spacing;
+        const maxY = Math.ceil((viewCamY + halfH) / spacing) * spacing;
+
+        ctx.save();
+        ctx.strokeStyle = gridColor;
+        ctx.lineWidth = Math.max(1, 1.5 / Math.max(0.25, zoom));
+        ctx.beginPath();
+        for (let x = minX; x <= maxX; x += spacing) {
+          ctx.moveTo(x, minY);
+          ctx.lineTo(x, maxY);
+        }
+        for (let y = minY; y <= maxY; y += spacing) {
+          ctx.moveTo(minX, y);
+          ctx.lineTo(maxX, y);
+        }
+        ctx.stroke();
+
+        // Subtle crosshair at true ring center (world origin)
+        ctx.strokeStyle = lum < 0.45 ? "rgba(255, 255, 255, 0.22)" : "rgba(17, 24, 39, 0.18)";
+        ctx.beginPath();
+        ctx.moveTo(ringCx - 18, ringCy); ctx.lineTo(ringCx + 18, ringCy);
+        ctx.moveTo(ringCx, ringCy - 18); ctx.lineTo(ringCx, ringCy + 18);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       function render(alpha = 1) {
         if (ringLayers.length === 0) initRingLayers();
         const scale = canvas.width / LOGICAL_W;
@@ -6082,6 +6440,25 @@
         const cleanChroma = isChromaMode() && config.chromaCleanEdges;
         const gapCount = Math.max(1, Math.min(4, Number(config.ringGapCount) || 1));
         const gapHalf = ((curGapAngleDeg * Math.PI) / 180) * 0.5;
+        const isVertical = config.aspectRatio === "9:16";
+        const useCamera = !!config.cameraEnabled;
+        const camZoom = useCamera ? Math.max(0.15, Math.min(6, Number(config.cameraZoom) || 1)) : 1;
+
+        if (useCamera) {
+          const target = resolveCameraTargetPos(alpha);
+          const smooth = Math.max(0, Math.min(95, Number(config.cameraSmooth) || 0));
+          if (smooth <= 0 || simTime === 0) {
+            camX = target.x;
+            camY = target.y;
+          } else {
+            const damp = Math.pow(smooth / 100, (lastRenderDt || FIXED_DT) * 16);
+            camX = target.x + (camX - target.x) * damp;
+            camY = target.y + (camY - target.y) * damp;
+          }
+        } else {
+          camX = ringCx;
+          camY = ringCy;
+        }
 
         // Track count pop animation whenever total count rises (B1)
         if (balls.length > lastDisplayedCount && config.countPopFx) {
@@ -6090,8 +6467,8 @@
         lastDisplayedCount = balls.length;
 
         ctx.save();
-        // Background (cached image or solid/chroma color)
-        const cachedBg = ensureBgCache();
+        // Screen-fixed background (when camera world-scrolling bg is disabled or not in camera mode)
+        const cachedBg = (!useCamera || !config.cameraWorldBg) ? ensureBgCache() : null;
         if (cachedBg) {
           ctx.drawImage(cachedBg, 0, 0);
         } else {
@@ -6109,9 +6486,46 @@
           ctx.translate(sx, sy);
         }
 
-        // Milestone easter egg (when placed behind ring & balls) (v3.8)
+        // World-space scrolling background / reference grid (v3.9)
+        if (useCamera && !isChromaMode()) {
+          ctx.save();
+          ctx.translate(ringCx, ringCy);
+          ctx.scale(camZoom, camZoom);
+          ctx.translate(-camX, -camY);
+          if (config.cameraWorldBg && config.bgMode === "image") {
+            const tile = ensureWorldBgTile();
+            if (tile) {
+              const tw = tile.width;
+              const th = tile.height;
+              const halfW = (LOGICAL_W * 0.6) / camZoom + tw;
+              const halfH = (logicalH * 0.6) / camZoom + th;
+              const x0 = Math.floor((camX - halfW) / tw) * tw;
+              const x1 = Math.ceil((camX + halfW) / tw) * tw;
+              const y0 = Math.floor((camY - halfH) / th) * th;
+              const y1 = Math.ceil((camY + halfH) / th) * th;
+              for (let x = x0; x <= x1; x += tw) {
+                for (let y = y0; y <= y1; y += th) {
+                  ctx.drawImage(tile, x, y);
+                }
+              }
+            }
+          } else if (config.cameraGrid && config.bgMode === "solid") {
+            drawWorldGrid(camX, camY, camZoom);
+          }
+          ctx.restore();
+        }
+
+        // Milestone easter egg (screen-fixed HUD behind rings/balls) (v3.8)
         if (config.milestoneLayer === "behind_ring") {
-          drawMilestoneOverlay(config.aspectRatio === "9:16", cleanChroma);
+          drawMilestoneOverlay(isVertical, cleanChroma);
+        }
+
+        // Enter world camera transform for rings, balls, trails, ripples & particles (v3.9)
+        ctx.save();
+        if (useCamera) {
+          ctx.translate(ringCx, ringCy);
+          ctx.scale(camZoom, camZoom);
+          ctx.translate(-camX, -camY);
         }
 
         // Custom trails (behind sprites) — uses offscreen glow stamp cache (A6)
@@ -6213,31 +6627,6 @@
           }
         }
 
-        // Top titles (adaptive for 1:1 and 9:16)
-        const isVertical = config.aspectRatio === "9:16";
-        const y1 = isVertical ? 280 : 88;
-        const y2 = isVertical ? 364 : 158;
-        const y3 = isVertical ? 434 : 214;
-        const titleSize = isVertical ? 66 : 60;
-        const countSize = isVertical ? 36 : 30;
-
-        drawCenteredFitText(config.line1, y1, titleSize, 800, config.textColor);
-        drawLine2WithHighlight(config.line2, config.highlight, config.highlightColor, config.textColor, y2, titleSize);
-        if (config.countTpl) {
-          const countStr = config.countTpl.replace(/\{count\}/g, String(balls.length));
-          if (config.countPopFx && countPopAnim > 0.01) {
-            const pScale = 1 + Math.sin(countPopAnim * Math.PI) * 0.24;
-            ctx.save();
-            ctx.translate(LOGICAL_W * 0.5, y3);
-            ctx.scale(pScale, pScale);
-            ctx.translate(-LOGICAL_W * 0.5, -y3);
-            drawCenteredFitText(countStr, y3, countSize, 700, countPopAnim > 0.45 ? config.highlightColor : config.textColor);
-            ctx.restore();
-          } else {
-            drawCenteredFitText(countStr, y3, countSize, 600, config.textColor);
-          }
-        }
-
         // Rotating notched ring layers (interpolated, multi-ring, multi-gap, gradient/glow/pulse)
         for (let k = ringLayers.length - 1; k >= 0; k--) {
           drawRingLayer(ringLayers[k], k, alpha, gapHalf, gapCount, cleanChroma);
@@ -6301,7 +6690,34 @@
           }
         }
 
-        // Milestone easter egg (default top layer) (B4, v3.8)
+        // Exit world camera transform so Top Titles & Milestone HUD stay fixed on screen (v3.9)
+        ctx.restore();
+
+        // Top titles (screen-fixed HUD, adaptive for 1:1 and 9:16)
+        const y1 = isVertical ? 280 : 88;
+        const y2 = isVertical ? 364 : 158;
+        const y3 = isVertical ? 434 : 214;
+        const titleSize = isVertical ? 66 : 60;
+        const countSize = isVertical ? 36 : 30;
+
+        drawCenteredFitText(config.line1, y1, titleSize, 800, config.textColor);
+        drawLine2WithHighlight(config.line2, config.highlight, config.highlightColor, config.textColor, y2, titleSize);
+        if (config.countTpl) {
+          const countStr = config.countTpl.replace(/\{count\}/g, String(balls.length));
+          if (config.countPopFx && countPopAnim > 0.01) {
+            const pScale = 1 + Math.sin(countPopAnim * Math.PI) * 0.24;
+            ctx.save();
+            ctx.translate(LOGICAL_W * 0.5, y3);
+            ctx.scale(pScale, pScale);
+            ctx.translate(-LOGICAL_W * 0.5, -y3);
+            drawCenteredFitText(countStr, y3, countSize, 700, countPopAnim > 0.45 ? config.highlightColor : config.textColor);
+            ctx.restore();
+          } else {
+            drawCenteredFitText(countStr, y3, countSize, 600, config.textColor);
+          }
+        }
+
+        // Milestone easter egg (default top screen-fixed HUD layer) (B4, v3.8)
         if (config.milestoneLayer !== "behind_ring") {
           drawMilestoneOverlay(isVertical, cleanChroma);
         }
@@ -6436,7 +6852,7 @@
         let imgW = 0;
         let imgH = 0;
         if (showImg) {
-          const maxBox = Math.max(80, Math.min(900, Number(config.milestoneImgSize) || 300));
+          const maxBox = Math.max(20, Math.min(8000, Number(config.milestoneImgSize) || 300));
           const aspect = rawImg.naturalWidth / rawImg.naturalHeight;
           if (aspect >= 1) {
             imgW = maxBox;
@@ -6605,6 +7021,7 @@
       function loop(now) {
         const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
         lastFrameTime = now;
+        lastRenderDt = dt;
 
         fpsFrames++;
         if (now - fpsLastSample >= 500) {
@@ -7007,13 +7424,23 @@
         config.spriteScale = Math.max(0.4, Math.min(2.5, Number(config.spriteScale) || 1));
         config.hitboxScale = Math.max(0.35, Math.min(1.8, Number(config.hitboxScale) || 1));
         config.spriteRadius = Math.max(16, Math.min(140, Number(config.spriteRadius) || 58));
-        config.ringRadius = Math.max(160, Math.min(490, Number(config.ringRadius) || RING_R));
+        config.ringRadius = Math.max(80, Math.min(490, Number(config.ringRadius) || RING_R));
+        config.gapAngleDeg = Number.isFinite(Number(config.gapAngleDeg)) ? Math.max(10, Math.min(180, Number(config.gapAngleDeg))) : 62;
         config.showHitbox = !!config.showHitbox;
         config.ringStyle = ["solid", "gradient", "rainbow"].includes(config.ringStyle) ? config.ringStyle : "solid";
         config.ringEscapeFx = typeof parsed.ringEscapeFx === "boolean" ? parsed.ringEscapeFx : true;
         config.ringGlow = !!config.ringGlow;
         config.ringGlowSize = Math.max(6, Math.min(36, Number(config.ringGlowSize) || 18));
-        config.ringLayerCount = [1, 2, 3].includes(Number(config.ringLayerCount)) ? Number(config.ringLayerCount) : 1;
+        config.ringLayerCount = Math.max(1, Math.min(30, Math.round(Number(config.ringLayerCount) || 1)));
+        config.ringLayoutMode = config.ringLayoutMode === "subdivide" ? "subdivide" : "expand";
+        config.ringLayerGap = Number.isFinite(Number(config.ringLayerGap)) ? Math.max(40, Math.min(1000, Number(config.ringLayerGap))) : 160;
+        config.cameraEnabled = !!config.cameraEnabled;
+        config.cameraZoom = Number.isFinite(Number(config.cameraZoom)) ? Math.max(0.15, Math.min(6, Number(config.cameraZoom))) : 1.0;
+        config.cameraTarget = ["first", "outermost", "latest", "centroid"].includes(config.cameraTarget) ? config.cameraTarget : "first";
+        config.cameraOnEscape = ["keep_following", "switch_inside", "return_ring"].includes(config.cameraOnEscape) ? config.cameraOnEscape : "keep_following";
+        config.cameraSmooth = Number.isFinite(Number(config.cameraSmooth)) ? Math.max(0, Math.min(95, Number(config.cameraSmooth))) : 0;
+        config.cameraWorldBg = typeof parsed.cameraWorldBg === "boolean" ? parsed.cameraWorldBg : true;
+        config.cameraGrid = typeof parsed.cameraGrid === "boolean" ? parsed.cameraGrid : true;
         config.ringGapCount = [1, 2, 3, 4].includes(Number(config.ringGapCount)) ? Number(config.ringGapCount) : 1;
         config.multiRingSpawnRule = config.multiRingSpawnRule === "every_layer" ? "every_layer" : "outer_only";
         config.layerPhaseDeg = Math.max(0, Math.min(180, Number(config.layerPhaseDeg) || 120));
@@ -7068,7 +7495,7 @@
         config.milestonePosPreset = ["ring_top", "center", "bottom", "top_left", "top_right", "bottom_left", "bottom_right"].includes(config.milestonePosPreset) ? config.milestonePosPreset : "ring_top";
         config.milestoneOffsetX = Number.isFinite(Number(config.milestoneOffsetX)) ? Math.max(-540, Math.min(540, Number(config.milestoneOffsetX))) : 0;
         config.milestoneOffsetY = Number.isFinite(Number(config.milestoneOffsetY)) ? Math.max(-960, Math.min(960, Number(config.milestoneOffsetY))) : 0;
-        config.milestoneImgSize = Number.isFinite(Number(config.milestoneImgSize)) ? Math.max(80, Math.min(900, Number(config.milestoneImgSize))) : 300;
+        config.milestoneImgSize = Number.isFinite(Number(config.milestoneImgSize)) ? Math.max(20, Math.min(8000, Number(config.milestoneImgSize))) : 300;
         config.milestoneImgRot = Number.isFinite(Number(config.milestoneImgRot)) ? Math.max(-30, Math.min(30, Number(config.milestoneImgRot))) : 0;
         config.milestoneImgShape = ["none", "rounded", "circle"].includes(config.milestoneImgShape) ? config.milestoneImgShape : "none";
         config.milestoneTextSize = Number.isFinite(Number(config.milestoneTextSize)) ? Math.max(20, Math.min(110, Number(config.milestoneTextSize))) : 44;
@@ -7471,7 +7898,7 @@
         const rawAssets = p.assets || {};
         const pack = {
           __ringEscapePack: true,
-          version: "3.8",
+          version: "3.9",
           name: p.name,
           exportedAt: new Date().toISOString(),
           config: p.fullConfig ? { ...p.fullConfig } : { ...config },
@@ -8463,7 +8890,7 @@
           showToast("正在打包完整主题包…");
           const pack = {
             __ringEscapePack: true,
-            version: "3.8",
+            version: "3.9",
             exportedAt: new Date().toISOString(),
             config: { ...config },
             assets: {
@@ -8754,7 +9181,7 @@
         }
 
         function applyRingRadius(val) {
-          config.ringRadius = Math.max(160, Math.min(490, Number(val) || RING_R));
+          config.ringRadius = Math.max(80, Math.min(490, Number(val) || RING_R));
           const rounded = Math.round(config.ringRadius);
           const lbl = fmtPxMul(config.ringRadius, RING_R);
           el("rngRingRadius").value = String(rounded);
@@ -8763,6 +9190,7 @@
           el("valRingRadiusQuick").textContent = lbl;
           curBaseRingR = config.ringRadius;
           updateRingLayerRadiiAndSpeeds();
+          updateRingCorridorHint();
           markRhythmCustom();
         }
         el("rngRingRadius").addEventListener("input", (e) => applyRingRadius(e.target.value));
@@ -8777,6 +9205,7 @@
           el("valBaseRadiusQuick").textContent = lbl;
           el("valHitboxScale").textContent = `${Number(config.hitboxScale).toFixed(2)}× (${Math.round(getEffectiveHitboxRadius(1))}px)`;
           syncLiveBallRadii();
+          updateRingCorridorHint();
           markRhythmCustom();
         }
         el("rngBaseRadiusQuick").addEventListener("input", (e) => applyBaseRadius(e.target.value));
@@ -8794,6 +9223,7 @@
           config.hitboxScale = v;
           el("valHitboxScale").textContent = `${v.toFixed(2)}× (${Math.round(getEffectiveHitboxRadius(1))}px)`;
           syncLiveBallRadii();
+          updateRingCorridorHint();
           markRhythmCustom();
         });
         el("chkShowHitbox").addEventListener("change", (e) => (config.showHitbox = e.target.checked));
@@ -9017,9 +9447,22 @@
           config.milestoneOffsetY = Number(e.target.value);
           el("valMilestoneOffsetY").textContent = `${config.milestoneOffsetY} px`;
         });
-        el("rngMilestoneImgSize").addEventListener("input", (e) => {
-          config.milestoneImgSize = Number(e.target.value);
-          el("valMilestoneImgSize").textContent = `${config.milestoneImgSize} px`;
+        function applyMilestoneImgSize(val) {
+          const num = Math.max(20, Math.min(8000, Math.round(Number(val) || 300)));
+          config.milestoneImgSize = num;
+          el("rngMilestoneImgSize").value = String(Math.max(80, Math.min(2400, num)));
+          el("numMilestoneImgSize").value = String(num);
+          el("valMilestoneImgSize").textContent = `${num} px`;
+        }
+        el("rngMilestoneImgSize").addEventListener("input", (e) => applyMilestoneImgSize(e.target.value));
+        el("numMilestoneImgSize").addEventListener("change", (e) => applyMilestoneImgSize(e.target.value));
+        el("numMilestoneImgSize").addEventListener("input", (e) => {
+          const raw = Number(e.target.value);
+          if (Number.isFinite(raw) && raw >= 20 && raw <= 8000) {
+            config.milestoneImgSize = Math.round(raw);
+            el("rngMilestoneImgSize").value = String(Math.max(80, Math.min(2400, config.milestoneImgSize)));
+            el("valMilestoneImgSize").textContent = `${config.milestoneImgSize} px`;
+          }
         });
         el("rngMilestoneImgRot").addEventListener("input", (e) => {
           config.milestoneImgRot = Number(e.target.value);
@@ -9077,11 +9520,88 @@
           resetSim(!config.pauseOnReset);
           showToast(`已切换玩法：${e.target.options[e.target.selectedIndex].text.split("·")[0].trim()}`);
         });
+        function applyRingLayerGap(val) {
+          const num = Math.max(40, Math.min(1000, Math.round(Number(val) || 160)));
+          config.ringLayerGap = num;
+          el("rngRingLayerGap").value = String(Math.max(60, Math.min(400, num)));
+          el("numRingLayerGap").value = String(num);
+          el("valRingLayerGap").textContent = `${num} px`;
+          markGameplayCustom();
+          updateRingLayerRadiiAndSpeeds();
+          updateRingCorridorHint();
+        }
+        function applyGapAngleDeg(val) {
+          const num = Math.max(10, Math.min(180, Math.round(Number(val) || 62)));
+          config.gapAngleDeg = num;
+          curGapAngleDeg = num;
+          el("rngGapAngle").value = String(Math.max(15, Math.min(160, num)));
+          el("valGapAngle").textContent = `${num}°`;
+          el("rngGapAngleQuick").value = String(Math.max(15, Math.min(160, num)));
+          el("numGapAngleQuick").value = String(num);
+          el("valGapAngleQuick").textContent = `${num}°`;
+          markRhythmCustom();
+        }
+        function applyCameraZoom(val) {
+          const num = Math.max(0.15, Math.min(6.0, Number(val) || 1.0));
+          config.cameraZoom = num;
+          el("rngCameraZoom").value = String(Math.max(0.25, Math.min(3.0, num)));
+          el("numCameraZoom").value = num.toFixed(2);
+          el("valCameraZoom").textContent = `${num.toFixed(2)}×`;
+        }
+
         el("ringLayerCount").addEventListener("change", (e) => {
-          config.ringLayerCount = Number(e.target.value) || 1;
+          config.ringLayerCount = Math.max(1, Math.min(30, Math.round(Number(e.target.value) || 1)));
+          e.target.value = String(config.ringLayerCount);
           markGameplayCustom();
           resetSim(!config.pauseOnReset);
+          updateRingCorridorHint();
         });
+        el("ringLayoutMode").addEventListener("change", (e) => {
+          config.ringLayoutMode = e.target.value === "subdivide" ? "subdivide" : "expand";
+          markGameplayCustom();
+          updateRingLayerRadiiAndSpeeds();
+          updateRingCorridorHint();
+        });
+        el("rngRingLayerGap").addEventListener("input", (e) => applyRingLayerGap(e.target.value));
+        el("numRingLayerGap").addEventListener("change", (e) => applyRingLayerGap(e.target.value));
+        el("numRingLayerGap").addEventListener("input", (e) => {
+          const raw = Number(e.target.value);
+          if (Number.isFinite(raw) && raw >= 40 && raw <= 1000) applyRingLayerGap(raw);
+        });
+        el("rngGapAngleQuick").addEventListener("input", (e) => applyGapAngleDeg(e.target.value));
+        el("numGapAngleQuick").addEventListener("change", (e) => applyGapAngleDeg(e.target.value));
+        el("numGapAngleQuick").addEventListener("input", (e) => {
+          const raw = Number(e.target.value);
+          if (Number.isFinite(raw) && raw >= 10 && raw <= 180) applyGapAngleDeg(raw);
+        });
+
+        // Relative-motion camera bindings (v3.9)
+        el("chkCameraEnabled").addEventListener("change", (e) => {
+          config.cameraEnabled = e.target.checked;
+          if (!config.cameraEnabled) {
+            camX = ringCx;
+            camY = ringCy;
+          }
+          showToast(config.cameraEnabled ? "已开启相对运动摄像头" : "已关闭摄像头跟随");
+        });
+        el("rngCameraZoom").addEventListener("input", (e) => applyCameraZoom(e.target.value));
+        el("numCameraZoom").addEventListener("change", (e) => applyCameraZoom(e.target.value));
+        el("numCameraZoom").addEventListener("input", (e) => {
+          const raw = Number(e.target.value);
+          if (Number.isFinite(raw) && raw >= 0.15 && raw <= 6.0) applyCameraZoom(raw);
+        });
+        el("cameraTarget").addEventListener("change", (e) => {
+          config.cameraTarget = e.target.value;
+          if (config.cameraTarget === "first" && balls.length > 0) camTrackedBallId = balls[0].id;
+        });
+        el("cameraOnEscape").addEventListener("change", (e) => (config.cameraOnEscape = e.target.value));
+        el("rngCameraSmooth").addEventListener("input", (e) => {
+          const v = Number(e.target.value) || 0;
+          config.cameraSmooth = v;
+          el("valCameraSmooth").textContent = v === 0 ? "0%（纯相对运动）" : `${v}%`;
+        });
+        el("chkCameraWorldBg").addEventListener("change", (e) => (config.cameraWorldBg = e.target.checked));
+        el("chkCameraGrid").addEventListener("change", (e) => (config.cameraGrid = e.target.checked));
         el("ringGapCount").addEventListener("change", (e) => {
           config.ringGapCount = Number(e.target.value) || 1;
           markGameplayCustom();
@@ -9237,10 +9757,11 @@
             const val = Number(e.target.value);
             config[key] = val;
             el(labelId).textContent = fmt(val);
-            if (key === "gapAngleDeg") curGapAngleDeg = val;
+            if (key === "gapAngleDeg") applyGapAngleDeg(val);
             if (key === "ringSpeedDeg") { curSpeedMag = Math.abs(val); curSpeedSign = val < 0 ? -1 : 1; updateRingLayerRadiiAndSpeeds(); }
             if (key === "initGapDeg" && simTime === 0 && introHoldRemaining === 0) initRingLayers();
             if (key === "spriteRadius") applyBaseRadius(val);
+            if (key === "ringWidth") updateRingCorridorHint();
             markRhythmCustom();
           });
         });
@@ -9494,6 +10015,26 @@
         el("chkShowHitbox").checked = !!config.showHitbox;
 
         el("ringLayerCount").value = String(config.ringLayerCount);
+        el("ringLayoutMode").value = config.ringLayoutMode;
+        el("rngRingLayerGap").value = String(Math.max(60, Math.min(400, Number(config.ringLayerGap) || 160)));
+        el("numRingLayerGap").value = String(Math.round(Number(config.ringLayerGap) || 160));
+        el("valRingLayerGap").textContent = `${Math.round(Number(config.ringLayerGap) || 160)} px`;
+        el("rngGapAngleQuick").value = String(Math.max(15, Math.min(160, Number(config.gapAngleDeg) || 62)));
+        el("numGapAngleQuick").value = String(Math.round(Number(config.gapAngleDeg) || 62));
+        el("valGapAngleQuick").textContent = `${Math.round(Number(config.gapAngleDeg) || 62)}°`;
+        el("chkCameraEnabled").checked = !!config.cameraEnabled;
+        const cz = Math.max(0.15, Math.min(6.0, Number(config.cameraZoom) || 1.0));
+        el("rngCameraZoom").value = String(Math.max(0.25, Math.min(3.0, cz)));
+        el("numCameraZoom").value = cz.toFixed(2);
+        el("valCameraZoom").textContent = `${cz.toFixed(2)}×`;
+        el("cameraTarget").value = config.cameraTarget;
+        el("cameraOnEscape").value = config.cameraOnEscape;
+        const cs = Math.max(0, Math.min(95, Number(config.cameraSmooth) || 0));
+        el("rngCameraSmooth").value = String(cs);
+        el("valCameraSmooth").textContent = cs === 0 ? "0%（纯相对运动）" : `${cs}%`;
+        el("chkCameraWorldBg").checked = !!config.cameraWorldBg;
+        el("chkCameraGrid").checked = !!config.cameraGrid;
+        updateRingCorridorHint();
         el("ringGapCount").value = String(config.ringGapCount);
         el("multiRingSpawnRule").value = config.multiRingSpawnRule;
         el("rngLayerPhase").value = config.layerPhaseDeg;
@@ -9586,8 +10127,10 @@
         el("valMilestoneOffsetX").textContent = `${config.milestoneOffsetX} px`;
         el("rngMilestoneOffsetY").value = String(config.milestoneOffsetY);
         el("valMilestoneOffsetY").textContent = `${config.milestoneOffsetY} px`;
-        el("rngMilestoneImgSize").value = String(config.milestoneImgSize);
-        el("valMilestoneImgSize").textContent = `${config.milestoneImgSize} px`;
+        const msImgSz = Math.max(20, Math.min(8000, Math.round(Number(config.milestoneImgSize) || 300)));
+        el("rngMilestoneImgSize").value = String(Math.max(80, Math.min(2400, msImgSz)));
+        el("numMilestoneImgSize").value = String(msImgSz);
+        el("valMilestoneImgSize").textContent = `${msImgSz} px`;
         el("rngMilestoneImgRot").value = String(config.milestoneImgRot);
         el("valMilestoneImgRot").textContent = `${config.milestoneImgRot}°`;
         el("rngMilestoneTextSize").value = String(config.milestoneTextSize);
@@ -9659,6 +10202,31 @@
 
         reconnectAudioGraph();
         updateAudioStatusUI();
+      }
+
+      function updateRingCorridorHint() {
+        const hint = el("ringCorridorHint");
+        if (!hint) return;
+        const count = Math.max(1, Math.min(30, Math.round(Number(config.ringLayerCount) || 1)));
+        if (count <= 1) {
+          hint.style.display = "none";
+          return;
+        }
+        const baseR = Math.max(80, Math.min(500, Number(config.ringRadius) || RING_R));
+        const radii = getRingLayerRadii(count, baseR);
+        const step = radii.length >= 2 ? (radii[1] - radii[0]) : 0;
+        const net = step - (Number(config.ringWidth) || 12);
+        const ballDiam = getEffectiveHitboxRadius(1) * 2;
+        const outerR = Math.round(radii[radii.length - 1]);
+        const innerR = Math.round(radii[0]);
+        hint.style.display = "block";
+        if (net < ballDiam + 8) {
+          hint.style.color = "#b91c1c";
+          hint.textContent = `⚠ 通道偏窄：${count} 圈（内 ${innerR} → 外 ${outerR}px），净宽 ${Math.round(net)}px ＜ 球直径 ${Math.round(ballDiam)}px，建议增大层间距或缩小碰撞箱。`;
+        } else {
+          hint.style.color = "";
+          hint.textContent = `✓ ${count} 圈（内 ${innerR} → 外 ${outerR}px）· 通道净宽 ${Math.round(net)}px（球直径 ${Math.round(ballDiam)}px），弹跳顺畅。`;
+        }
       }
 
       // Reusable drag-to-reorder helper for asset chips (A5)
