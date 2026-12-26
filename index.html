@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>旋转缺口圆环逃离生成器 v3.4（零依赖离线版）</title>
+  <title>旋转缺口圆环逃离生成器 v3.5（零依赖离线版）</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ffffff'/%3E%3Cpath d='M48 16 A22 22 0 1 1 32 10' fill='none' stroke='%23111827' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%23ff8fb1' stroke='%23e60012' stroke-width='2'/%3E%3C/svg%3E" />
   <style>
     :root {
@@ -917,6 +917,100 @@
       color: #fff;
     }
 
+    /* Timeline Scrubber & Speed Bar (v3.5) */
+    .timeline-bar {
+      width: 100%;
+      max-width: 600px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .timeline-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .timeline-row input[type="range"] {
+      flex: 1;
+    }
+
+    .timeline-time {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      min-width: 82px;
+      text-align: right;
+    }
+
+    .speed-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .speed-pills {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .speed-pills .speed-label {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-right: 2px;
+    }
+
+    .speed-btn {
+      padding: 3px 8px;
+      font-size: 11.5px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .speed-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .seed-results {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 4px;
+    }
+
+    .seed-chip {
+      font-size: 11.5px;
+      padding: 4px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .seed-chip.active {
+      background: var(--accent-soft);
+      border-color: #fca5a5;
+      color: var(--accent);
+    }
+
     .global-drop-card p {
       margin: 0;
       font-size: 13px;
@@ -932,7 +1026,7 @@
       <div class="stage-header">
         <div class="brand">
           <h1>旋转缺口圆环逃离生成器</h1>
-          <p>v3.4 · 零外部依赖离线版 · 标准MP4无损重封装 · VBR高清画质 · 自动记忆</p>
+          <p>v3.5 · 零外部依赖离线版 · 可调下落延迟 · 进度条倍速 · 自动匹配种子</p>
         </div>
         <div id="statusPill" class="status-pill">
           <span class="status-dot"></span>
@@ -945,6 +1039,28 @@
         <div id="recOverlay" class="rec-overlay">
           <span class="dot"></span>
           <span id="recTimer">REC 00:00.0</span>
+        </div>
+      </div>
+
+      <!-- Preview Timeline Scrubber & Playback Speed (v3.5) -->
+      <div class="timeline-bar">
+        <div class="timeline-row">
+          <input type="range" id="simScrubber" min="0" max="12.5" step="0.05" value="0" title="拖动快速预览任意时间点（轨迹与 1× 完全一致）" />
+          <span id="scrubberTime" class="timeline-time">0.0s / 12.5s</span>
+        </div>
+        <div class="speed-row">
+          <div class="speed-pills" id="speedPills">
+            <span class="speed-label">倍速</span>
+            <button type="button" class="speed-btn" data-speed="0.5">0.5×</button>
+            <button type="button" class="speed-btn active" data-speed="1">1×</button>
+            <button type="button" class="speed-btn" data-speed="2">2×</button>
+            <button type="button" class="speed-btn" data-speed="4">4×</button>
+            <button type="button" class="speed-btn" data-speed="8">8×</button>
+          </div>
+          <label class="check-row" style="font-size:11.5px;">
+            <input type="checkbox" id="chkMuteFastForward" checked />
+            ≥2× 快进预览自动静音（录制始终 1×）
+          </label>
         </div>
       </div>
 
@@ -1048,6 +1164,13 @@
               <option value="42">Seed 42 · 超慢热开局（3.57s 首逃 · 15s 约 17 球）</option>
               <option value="custom">自定义种子</option>
             </select>
+          </div>
+          <div class="field">
+            <div class="btn-group" style="align-items:center;justify-content:space-between;width:100%;">
+              <button type="button" id="btnAutoFindSeed" class="btn-sm btn-soft">🔍 自动检测当前参数合适种子</button>
+              <span id="autoSeedStatus" style="font-size:11px;color:var(--text-muted);">改完参数可一键匹配</span>
+            </div>
+            <div id="autoSeedResults" class="seed-results"></div>
           </div>
         </div>
       </details>
@@ -1249,11 +1372,19 @@
           <div class="field">
             <label for="introAudioMode">入场音频触发时机</label>
             <select id="introAudioMode">
-              <option value="on_start" selected>开始 / 循环重置瞬间播放</option>
+              <option value="on_start" selected>开始 / 循环重置瞬间播放（与后续撞墙叠音）</option>
               <option value="first_hit">首次碰撞 / 逃离时替代主音频播放</option>
               <option value="start_exclusive">开场播放，播完后再启用主音频池</option>
             </select>
           </div>
+          <div class="field">
+            <label>小球开始下落延迟（不打断入场音） <span class="val" id="valIntroHoldSecQuick">0.30 s</span></label>
+            <input type="range" id="rngIntroHoldSecQuick" min="0" max="3" step="0.05" value="0.30" />
+          </div>
+          <label class="check-row">
+            <input type="checkbox" id="chkIntroHoldSpinRingQuick" />
+            等待下落期间外圈圆环先旋转（默认一起定格保 Seed）
+          </label>
 
           <hr style="border:none;border-top:1px solid var(--border);margin:2px 0;" />
 
@@ -1772,6 +1903,7 @@
             <div class="seed-row">
               <input type="number" id="seedInput" value="82" step="1" />
               <button type="button" id="btnRandSeed" class="btn-sm">换一个</button>
+              <button type="button" id="btnAutoFindSeed2" class="btn-sm btn-soft" title="针对当前所有参数自动扫描合适种子">🔍 智能匹配</button>
             </div>
           </div>
           <div class="field">
@@ -1810,17 +1942,21 @@
         <summary>录制自动化与高清封面</summary>
         <div class="section-body">
           <div class="field">
-            <label for="introHoldMode">开场第 0 帧定格展示</label>
+            <label for="introHoldMode">开场小球下落时机（不打断入场音）</label>
             <select id="introHoldMode">
-              <option value="auto_intro" selected>智能跟随入场音（播完再掉球，无入场音直接开跑）</option>
-              <option value="fixed">固定开场定格时长（秒）</option>
-              <option value="none">不定格（立即释放物理掉落）</option>
+              <option value="fixed" selected>手动设定下落延迟（默认 0.30s · 推荐留存）</option>
+              <option value="auto_intro">等入场音播完再开始下落（无入场音直接落）</option>
+              <option value="none">0s 立即下落（不停留）</option>
             </select>
           </div>
           <div class="field">
-            <label>固定开场定格秒数 <span class="val" id="valIntroHoldSec">1.0 s</span></label>
-            <input type="range" id="rngIntroHoldSec" min="0" max="3" step="0.1" value="1.0" />
+            <label>手动下落延迟秒数 <span class="val" id="valIntroHoldSec">0.30 s</span></label>
+            <input type="range" id="rngIntroHoldSec" min="0" max="3" step="0.05" value="0.30" />
           </div>
+          <label class="check-row">
+            <input type="checkbox" id="chkIntroHoldSpinRing" />
+            等待下落期间外圈圆环先旋转（默认一起定格保 Seed）
+          </label>
           <div class="field">
             <label for="recAutoStopMode">录制自动停录策略</label>
             <select id="recAutoStopMode">
@@ -2278,9 +2414,11 @@
         audioAutoTrim: true,
         audioAutoNorm: true,
         limiter: true,
-        // Recording automation & persistence (A1, A3, A6)
-        introHoldMode: "auto_intro",
-        introHoldSec: 1.0,
+        // Recording automation & persistence (A1, A3, A6, v3.5)
+        introHoldMode: "fixed",
+        introHoldSec: 0.3,
+        introHoldSpinRing: false,
+        muteFastForward: true,
         recAutoStopMode: "on_pause",
         recTailSec: 0.6,
         fixWebmDuration: true,
@@ -3075,6 +3213,11 @@
       let triggeredMilestones = new Set();
       let introHoldRemaining = 0;
       let recTailRemaining = 0;
+      let playbackSpeed = 1.0;
+      let isScrubbing = false;
+      let headlessSim = false;
+      let autoSeedCancel = null;
+      let autoSeedBatchOffset = 1;
       let simTime = 0;
       let escapedTotal = 0;
       let running = false;
@@ -3268,9 +3411,14 @@
         }
       }
 
+      function isAudioSuppressedForPreview() {
+        return headlessSim || isScrubbing || (!isRecording() && playbackSpeed >= 2 && config.muteFastForward);
+      }
+
       // Independent looping BGM controls (B3)
       function startBgm(fromStart = false) {
         if (!bgmAudioEntry || !bgmAudioEntry.buffer || !config.bgmEnabled) return false;
+        if (isAudioSuppressedForPreview()) return false;
         if (!audioCtx || audioCtx.state !== "running") return false;
         if (fromStart) bgmPauseOffset = 0;
         if (bgmSourceNode) {
@@ -3559,7 +3707,7 @@
       function playMilestoneAudio(opts = {}) {
         const force = !!opts.force;
         const explicitEntry = opts.entry || null;
-        if (!force && (!config.milestoneEnabled || config.volume <= 0 || config.milestoneVolume <= 0)) return false;
+        if (!force && (isAudioSuppressedForPreview() || !config.milestoneEnabled || config.volume <= 0 || config.milestoneVolume <= 0)) return false;
         if (!audioCtx || audioCtx.state !== "running") return false;
 
         let picked = explicitEntry;
@@ -3614,7 +3762,7 @@
 
       function playIntroAudio(force = false) {
         if (!introAudioEntry || !introAudioEntry.buffer) return false;
-        if (!force && config.volume <= 0) return false;
+        if (!force && (isAudioSuppressedForPreview() || config.volume <= 0)) return false;
         if (!audioCtx || audioCtx.state !== "running") return false;
 
         const now = audioCtx.currentTime;
@@ -3640,6 +3788,7 @@
         const channel = isEscape ? "escape" : "collision";
 
         if (!force) {
+          if (isAudioSuppressedForPreview()) return;
           if (config.volume <= 0) return;
           if (isEscape) {
             if (!config.escapeAudioEnabled) return;
@@ -4231,12 +4380,25 @@
         el("btnPlayPause").textContent = running ? "⏸ 暂停" : atFrame0 ? "▶ 开始" : "▶ 继续";
       }
 
+      function stepHoldSpinRing(dt) {
+        if (!config.introHoldSpinRing || ringLayers.length === 0) return;
+        for (const layer of ringLayers) {
+          layer.prevGapCenter = layer.gapCenter;
+          const radPerSec = (layer.speedDeg * Math.PI) / 180;
+          layer.gapCenter = normalizeAngle(layer.gapCenter + radPerSec * dt);
+        }
+        prevGapCenter = ringLayers[0].prevGapCenter;
+        gapCenter = ringLayers[0].gapCenter;
+      }
+
       function setRecordingLocks(locked) {
         el("aspectRatio").disabled = locked;
         el("exportRes").disabled = locked;
         el("exportFps").disabled = locked;
         el("btnRecord").disabled = locked;
         el("btnStopRecord").disabled = !locked;
+        el("simScrubber").disabled = locked;
+        document.querySelectorAll(".speed-btn").forEach((b) => (b.disabled = locked));
       }
 
       function clampSpeed(b, maxSpd) {
@@ -4347,7 +4509,11 @@
         }
       }
 
-      function stepPhysics(dt) {
+      function stepPhysics(dt, opts = {}) {
+        const isHeadless = !!opts.headless;
+        const isScrub = !!opts.scrub;
+        const keepVisuals = !isHeadless && (!isScrub || !!opts.keepVisuals);
+
         if (ringLayers.length === 0) initRingLayers();
         // Snapshot previous state for smooth high-FPS render interpolation
         for (const layer of ringLayers) {
@@ -4364,17 +4530,19 @@
 
         simTime += dt;
 
-        // Check time-based end rules
-        const recAnyLimitTime =
-          isRecording() &&
-          config.recAutoStopMode === "on_any_limit" &&
-          (config.endMode === "reset_time" || config.endMode === "pause_time");
-        if (
-          (config.endMode === "reset_time" || config.endMode === "pause_time" || recAnyLimitTime) &&
-          simTime >= config.timeThreshold
-        ) {
-          handleThresholdLimit(config.endMode === "reset_time" ? "reset" : "pause");
-          return;
+        // Check time-based end rules (skipped during headless seed search & timeline scrubbing)
+        if (!isHeadless && !isScrub) {
+          const recAnyLimitTime =
+            isRecording() &&
+            config.recAutoStopMode === "on_any_limit" &&
+            (config.endMode === "reset_time" || config.endMode === "pause_time");
+          if (
+            (config.endMode === "reset_time" || config.endMode === "pause_time" || recAnyLimitTime) &&
+            simTime >= config.timeThreshold
+          ) {
+            handleThresholdLimit(config.endMode === "reset_time" ? "reset" : "pause");
+            return;
+          }
         }
 
         const subDt = dt / SUBSTEPS;
@@ -4626,15 +4794,17 @@
                     spawnInsideSafe();
                   }
                 }
-                checkMilestones(balls.length);
+                if (!isHeadless && !isScrub) checkMilestones(balls.length);
 
-                const checkCountLimit =
-                  config.endMode === "reset_count" ||
-                  config.endMode === "pause_count" ||
-                  (isRecording() && config.recAutoStopMode === "on_any_limit" && config.endMode === "infinite");
-                if (checkCountLimit && balls.length >= config.countThreshold) {
-                  handleThresholdLimit(config.endMode === "reset_count" ? "reset" : "pause");
-                  return;
+                if (!isHeadless && !isScrub) {
+                  const checkCountLimit =
+                    config.endMode === "reset_count" ||
+                    config.endMode === "pause_count" ||
+                    (isRecording() && config.recAutoStopMode === "on_any_limit" && config.endMode === "infinite");
+                  if (checkCountLimit && balls.length >= config.countThreshold) {
+                    handleThresholdLimit(config.endMode === "reset_count" ? "reset" : "pause");
+                    return;
+                  }
                 }
               }
             }
@@ -4701,19 +4871,24 @@
           }
         }
 
-        // Record trails (once per base frame)
-        if (config.trail) {
+        // Record trails (once per base frame, skipped in headless scan)
+        if (keepVisuals && config.trail) {
           const baseLen = Math.max(4, Math.min(28, Number(config.trailLen) || 10));
           for (const b of balls) {
             b.trail.push({ x: b.x, y: b.y });
             const maxLen = b.escaped ? Math.round(baseLen * 1.4) : baseLen;
             while (b.trail.length > maxLen) b.trail.shift();
           }
-        } else {
+        } else if (!config.trail || isHeadless) {
           for (const b of balls) b.trail.length = 0;
         }
 
-        updateVisualFxTimers(dt);
+        if (keepVisuals) {
+          updateVisualFxTimers(dt);
+        } else if (isHeadless) {
+          particles.length = 0;
+          ripples.length = 0;
+        }
 
         // Remove off-screen escaped balls (dynamic bounds for 1:1 / 9:16)
         balls = balls.filter(
@@ -4723,6 +4898,237 @@
               (b.y - b.r > logicalH + 100 || b.x + b.r < -140 || b.x - b.r > LOGICAL_W + 140)
             )
         );
+      }
+
+      function updateScrubberUI() {
+        const sc = el("simScrubber");
+        const lbl = el("scrubberTime");
+        if (!sc || !lbl) return;
+        const baseMax = Math.max(5, Number(config.timeThreshold) || 12.5);
+        const curMax = Math.max(baseMax, Math.ceil(simTime * 2) / 2);
+        if (Number(sc.max) !== curMax) sc.max = String(curMax);
+        if (!isScrubbing) sc.value = simTime.toFixed(2);
+        lbl.textContent = `${simTime.toFixed(1)}s / ${curMax.toFixed(1)}s`;
+      }
+
+      // Deterministic scrub seek to any timestamp t (100% identical to 1x trajectory)
+      function seekSimTo(targetSec) {
+        if (isRecording()) return;
+        const clamped = Math.max(0, Math.min(180, Number(targetSec) || 0));
+        running = false;
+        stopAllVoices(0.02);
+        pauseBgm();
+        resetSim(false, { skipAudio: true });
+        if (clamped > 0) {
+          if (config.introHoldSpinRing) {
+            const holdSec = computeIntroHoldDuration();
+            if (holdSec > 0) {
+              const holdSteps = Math.round(holdSec / FIXED_DT);
+              for (let i = 0; i < holdSteps; i++) stepHoldSpinRing(FIXED_DT);
+            }
+          }
+          const totalSteps = Math.round(clamped / FIXED_DT);
+          const prevScrub = isScrubbing;
+          isScrubbing = true;
+          for (let i = 0; i < totalSteps; i++) {
+            stepPhysics(FIXED_DT, { scrub: true, keepVisuals: i >= totalSteps - 90 });
+          }
+          isScrubbing = prevScrub;
+        }
+        render(1);
+        updateStatusUI();
+        updateScrubberUI();
+      }
+
+      // Snapshot / restore live sim state so Auto Seed Finder runs headless with zero canvas flicker
+      function snapshotSimState() {
+        return {
+          rng, fxRng, balls, particles, ripples, ringLayers,
+          curBaseRingR, curGapAngleDeg, curSpeedMag, curSpeedSign, curBallScale,
+          gapCenter, prevGapCenter, simTime, escapedTotal, nextBallId,
+          introHoldRemaining, running, lastDisplayedCount, countPopAnim,
+          screenShake, milestoneBanner, triggeredMilestones, spriteCycleIdx,
+        };
+      }
+
+      function restoreSimState(s) {
+        rng = s.rng; fxRng = s.fxRng; balls = s.balls; particles = s.particles; ripples = s.ripples;
+        ringLayers = s.ringLayers; curBaseRingR = s.curBaseRingR; curGapAngleDeg = s.curGapAngleDeg;
+        curSpeedMag = s.curSpeedMag; curSpeedSign = s.curSpeedSign; curBallScale = s.curBallScale;
+        gapCenter = s.gapCenter; prevGapCenter = s.prevGapCenter; simTime = s.simTime;
+        escapedTotal = s.escapedTotal; nextBallId = s.nextBallId;
+        introHoldRemaining = s.introHoldRemaining; running = s.running;
+        lastDisplayedCount = s.lastDisplayedCount; countPopAnim = s.countPopAnim;
+        screenShake = s.screenShake; milestoneBanner = s.milestoneBanner;
+        triggeredMilestones = s.triggeredMilestones; spriteCycleIdx = s.spriteCycleIdx;
+      }
+
+      function evaluateSeedHeadless(seedVal, maxTime, targetCount) {
+        const savedSeed = config.seed;
+        config.seed = seedVal;
+        headlessSim = true;
+        rng = createRng(seedVal);
+        fxRng = createRng((seedVal ^ 0x9e3779b9) >>> 0);
+        balls = [];
+        particles = [];
+        ripples = [];
+        spriteCycleIdx = 0;
+        initRingLayers();
+        simTime = 0;
+        escapedTotal = 0;
+        nextBallId = 1;
+        const initVx = (rng() - 0.5) * 320 + (rng() > 0.5 ? 120 : -120);
+        const initVy = -140 - rng() * 140;
+        balls.push(createBall(ringCx, ringCy, initVx, initVy, false, 1.0));
+
+        if (config.introHoldSpinRing) {
+          const holdSec = computeIntroHoldDuration();
+          const hSteps = Math.round(holdSec / FIXED_DT);
+          for (let i = 0; i < hSteps; i++) stepHoldSpinRing(FIXED_DT);
+        }
+
+        const totalSteps = Math.round(maxTime / FIXED_DT);
+        let firstEscapeTime = null;
+        let timeToTarget = null;
+        let peakCount = 1;
+        for (let i = 0; i < totalSteps; i++) {
+          stepPhysics(FIXED_DT, { headless: true });
+          if (firstEscapeTime === null && escapedTotal > 0) firstEscapeTime = simTime;
+          if (balls.length > peakCount) peakCount = balls.length;
+          if (timeToTarget === null && balls.length >= targetCount) {
+            timeToTarget = simTime;
+            break;
+          }
+        }
+        const endCount = balls.length;
+        headlessSim = false;
+        config.seed = savedSeed;
+
+        // Score: reward crisp 0.55-1.5s first escape + reaching targetCount smoothly near maxTime
+        let score = 0;
+        if (firstEscapeTime === null) {
+          score -= 1000;
+        } else if (firstEscapeTime >= 0.45 && firstEscapeTime <= 1.6) {
+          score += 65 - Math.abs(firstEscapeTime - 0.85) * 28;
+        } else if (firstEscapeTime < 0.45) {
+          score += 35 - (0.45 - firstEscapeTime) * 40;
+        } else {
+          score += Math.max(-120, 45 - (firstEscapeTime - 1.6) * 24);
+        }
+
+        if (timeToTarget !== null) {
+          const ratio = timeToTarget / maxTime;
+          if (ratio >= 0.72 && ratio <= 1.02) {
+            score += 90 - Math.abs(ratio - 0.92) * 80;
+          } else if (ratio < 0.72) {
+            score += Math.max(0, 60 - (0.72 - ratio) * 110);
+          } else {
+            score += 70;
+          }
+        } else {
+          const fillRatio = Math.min(1, peakCount / Math.max(2, targetCount));
+          score += fillRatio * 55 - (peakCount < 5 ? 80 : 0);
+        }
+
+        return { seed: seedVal, score, firstEscapeTime, timeToTarget, endCount, peakCount };
+      }
+
+      function renderAutoSeedResults(results) {
+        const box = el("autoSeedResults");
+        if (!box) return;
+        box.innerHTML = "";
+        results.forEach((r) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "seed-chip" + (Number(config.seed) === r.seed ? " active" : "");
+          const fe = r.firstEscapeTime !== null ? `首逃${r.firstEscapeTime.toFixed(2)}s` : "未逃离";
+          const endTxt = r.timeToTarget !== null ? `${r.timeToTarget.toFixed(1)}s达${config.countThreshold}球` : `最高${r.peakCount}球`;
+          btn.textContent = `Seed ${r.seed} · ${fe} · ${endTxt}`;
+          btn.onclick = () => {
+            config.seed = r.seed;
+            el("seedInput").value = String(r.seed);
+            syncSeedPresetUI();
+            markRhythmCustom();
+            resetSim(!config.pauseOnReset);
+            scheduleSaveConfig();
+            renderAutoSeedResults(results);
+            showToast(`已切换匹配种子：Seed ${r.seed}`);
+          };
+          box.appendChild(btn);
+        });
+      }
+
+      function startAutoFindSeeds() {
+        if (autoSeedCancel) {
+          autoSeedCancel();
+          return;
+        }
+        if (isRecording()) {
+          showToast("录制期间无法扫描种子");
+          return;
+        }
+        const totalCandidates = 60;
+        const maxTime = Math.max(6, Math.min(25, Number(config.timeThreshold) || 12.5));
+        const targetCount = Math.max(5, Math.min(300, Number(config.countThreshold) || 49));
+        const startSeed = autoSeedBatchOffset;
+        autoSeedBatchOffset = (autoSeedBatchOffset + totalCandidates) % 9000 + 1;
+
+        let cancelled = false;
+        let idx = 0;
+        const scored = [];
+        const btn1 = el("btnAutoFindSeed");
+        const btn2 = el("btnAutoFindSeed2");
+        const statusEl = el("autoSeedStatus");
+
+        const finishUI = () => {
+          autoSeedCancel = null;
+          if (btn1) btn1.textContent = "🔍 自动检测当前参数合适种子";
+          if (btn2) btn2.textContent = "🔍 智能匹配";
+        };
+
+        autoSeedCancel = () => {
+          cancelled = true;
+          finishUI();
+          if (statusEl) statusEl.textContent = "已取消扫描";
+        };
+
+        if (btn1) btn1.textContent = "■ 停止扫描";
+        if (btn2) btn2.textContent = "■ 停止";
+
+        const runBatch = () => {
+          if (cancelled) return;
+          const snap = snapshotSimState();
+          const batchEnd = Math.min(totalCandidates, idx + 3);
+          for (; idx < batchEnd; idx++) {
+            const candidate = startSeed + idx;
+            scored.push(evaluateSeedHeadless(candidate, maxTime, targetCount));
+          }
+          restoreSimState(snap);
+
+          if (statusEl) statusEl.textContent = `扫描中 ${idx}/${totalCandidates}…`;
+          if (idx < totalCandidates) {
+            setTimeout(runBatch, 0);
+            return;
+          }
+
+          finishUI();
+          scored.sort((a, b) => b.score - a.score);
+          const top5 = scored.slice(0, 5);
+          const best = top5[0];
+          if (best) {
+            config.seed = best.seed;
+            el("seedInput").value = String(best.seed);
+            syncSeedPresetUI();
+            markRhythmCustom();
+            resetSim(!config.pauseOnReset);
+            scheduleSaveConfig();
+            renderAutoSeedResults(top5);
+            const fe = best.firstEscapeTime !== null ? `${best.firstEscapeTime.toFixed(2)}s` : "无";
+            if (statusEl) statusEl.textContent = `已优选 Top 5（最佳 Seed ${best.seed}）`;
+            showToast(`已为当前参数匹配最佳 Seed ${best.seed}（首逃 ${fe}）`);
+          }
+        };
+        setTimeout(runBatch, 0);
       }
 
       // Draw helpers
@@ -5404,6 +5810,8 @@
           fpsLastSample = now;
         }
 
+        const effectiveSpeed = isRecording() ? 1.0 : playbackSpeed;
+
         if (recTailRemaining > 0) {
           recTailRemaining -= dt;
           updateVisualFxTimers(dt);
@@ -5413,12 +5821,15 @@
           }
         } else if (running) {
           if (introHoldRemaining > 0) {
-            introHoldRemaining = Math.max(0, introHoldRemaining - dt);
+            const stepH = dt * effectiveSpeed;
+            stepHoldSpinRing(Math.min(introHoldRemaining, stepH));
+            introHoldRemaining = Math.max(0, introHoldRemaining - stepH);
             if (introHoldRemaining === 0) updateStatusUI();
           } else {
-            accumulator += dt;
+            accumulator += dt * effectiveSpeed;
+            const maxSteps = Math.max(4, Math.ceil(4 * effectiveSpeed));
             let steps = 0;
-            while (accumulator >= FIXED_DT && steps < 4) {
+            while (accumulator >= FIXED_DT && steps < maxSteps) {
               stepPhysics(FIXED_DT);
               if (!running || recTailRemaining > 0) break;
               accumulator -= FIXED_DT;
@@ -5431,6 +5842,7 @@
           ? Math.max(0, Math.min(1, accumulator / FIXED_DT))
           : 1;
         render(alpha);
+        updateScrubberUI();
 
         metricCount.textContent = `场上总数：${balls.length}（已逃离：${escapedTotal}）`;
         metricTime.textContent = `时间：${simTime.toFixed(1)}s`;
@@ -5832,8 +6244,10 @@
         config.audioMaxDur = Number(config.audioMaxDur) || 0;
         config.escapeMaxDur = Number(config.escapeMaxDur) || 0;
         config.escapePitchJitter = !!config.escapePitchJitter;
-        config.introHoldMode = ["auto_intro", "fixed", "none"].includes(config.introHoldMode) ? config.introHoldMode : "auto_intro";
-        config.introHoldSec = Math.max(0, Math.min(3, Number.isFinite(Number(config.introHoldSec)) ? Number(config.introHoldSec) : 1.0));
+        config.introHoldMode = ["fixed", "auto_intro", "none"].includes(config.introHoldMode) ? config.introHoldMode : "fixed";
+        config.introHoldSec = Math.max(0, Math.min(3, Number.isFinite(Number(config.introHoldSec)) ? Number(config.introHoldSec) : 0.3));
+        config.introHoldSpinRing = !!config.introHoldSpinRing;
+        config.muteFastForward = typeof parsed.muteFastForward === "boolean" ? parsed.muteFastForward : true;
         config.recAutoStopMode = ["on_pause", "on_any_limit", "after_one_reset", "manual"].includes(config.recAutoStopMode) ? config.recAutoStopMode : "on_pause";
         config.recTailSec = Math.max(0, Math.min(2, Number.isFinite(Number(config.recTailSec)) ? Number(config.recTailSec) : 0.6));
         config.fixWebmDuration = typeof parsed.fixWebmDuration === "boolean" ? parsed.fixWebmDuration : true;
@@ -6372,7 +6786,7 @@
           showToast("正在打包完整主题包…");
           const pack = {
             __ringEscapePack: true,
-            version: "3.4",
+            version: "3.5",
             exportedAt: new Date().toISOString(),
             config: { ...config },
             assets: {
@@ -7005,12 +7419,67 @@
           });
         });
 
-        // Recording automation (A1, A6)
-        el("introHoldMode").addEventListener("change", (e) => (config.introHoldMode = e.target.value));
-        el("rngIntroHoldSec").addEventListener("input", (e) => {
-          config.introHoldSec = Number(e.target.value);
-          el("valIntroHoldSec").textContent = `${config.introHoldSec.toFixed(1)} s`;
+        // Timeline scrubber & playback speed (v3.5)
+        const scrubberEl = el("simScrubber");
+        scrubberEl.addEventListener("pointerdown", () => { isScrubbing = true; });
+        scrubberEl.addEventListener("input", (e) => {
+          isScrubbing = true;
+          seekSimTo(Number(e.target.value));
         });
+        const endScrub = () => { isScrubbing = false; updateScrubberUI(); };
+        scrubberEl.addEventListener("change", endScrub);
+        scrubberEl.addEventListener("pointerup", endScrub);
+
+        document.querySelectorAll(".speed-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const sp = Number(btn.dataset.speed) || 1;
+            playbackSpeed = sp;
+            document.querySelectorAll(".speed-btn").forEach((b) => b.classList.toggle("active", b === btn));
+            if (isAudioSuppressedForPreview()) {
+              stopAllVoices(0.02);
+              pauseBgm();
+            } else if (running && bgmAudioEntry && config.bgmEnabled && !bgmPlaying) {
+              startBgm(false);
+            }
+            showToast(sp === 1 ? "已恢复 1× 正常预览速度" : `预览倍速：${sp}×（录制时自动按 1×）`);
+          });
+        });
+        el("chkMuteFastForward").addEventListener("change", (e) => {
+          config.muteFastForward = e.target.checked;
+          if (isAudioSuppressedForPreview()) {
+            stopAllVoices(0.02);
+            pauseBgm();
+          }
+          scheduleSaveConfig();
+        });
+
+        // Auto Seed Finder buttons (v3.5)
+        el("btnAutoFindSeed").addEventListener("click", startAutoFindSeeds);
+        el("btnAutoFindSeed2").addEventListener("click", startAutoFindSeeds);
+
+        // Recording automation (A1, A6, v3.5)
+        function applyIntroHoldSec(val, switchToFixed = false) {
+          config.introHoldSec = Math.max(0, Math.min(3, Number(val) || 0));
+          const lbl = `${config.introHoldSec.toFixed(2)} s`;
+          el("rngIntroHoldSec").value = String(config.introHoldSec);
+          el("valIntroHoldSec").textContent = lbl;
+          el("rngIntroHoldSecQuick").value = String(config.introHoldSec);
+          el("valIntroHoldSecQuick").textContent = lbl;
+          if (switchToFixed && config.introHoldMode !== "fixed") {
+            config.introHoldMode = "fixed";
+            el("introHoldMode").value = "fixed";
+          }
+        }
+        function applyIntroHoldSpinRing(checked) {
+          config.introHoldSpinRing = !!checked;
+          el("chkIntroHoldSpinRing").checked = config.introHoldSpinRing;
+          el("chkIntroHoldSpinRingQuick").checked = config.introHoldSpinRing;
+        }
+        el("introHoldMode").addEventListener("change", (e) => (config.introHoldMode = e.target.value));
+        el("rngIntroHoldSec").addEventListener("input", (e) => applyIntroHoldSec(e.target.value, true));
+        el("rngIntroHoldSecQuick").addEventListener("input", (e) => applyIntroHoldSec(e.target.value, true));
+        el("chkIntroHoldSpinRing").addEventListener("change", (e) => applyIntroHoldSpinRing(e.target.checked));
+        el("chkIntroHoldSpinRingQuick").addEventListener("change", (e) => applyIntroHoldSpinRing(e.target.checked));
         el("recAutoStopMode").addEventListener("change", (e) => (config.recAutoStopMode = e.target.value));
         el("rngRecTailSec").addEventListener("input", (e) => {
           config.recTailSec = Number(e.target.value);
@@ -7286,7 +7755,12 @@
 
         el("introHoldMode").value = config.introHoldMode;
         el("rngIntroHoldSec").value = config.introHoldSec;
-        el("valIntroHoldSec").textContent = `${Number(config.introHoldSec).toFixed(1)} s`;
+        el("valIntroHoldSec").textContent = `${Number(config.introHoldSec).toFixed(2)} s`;
+        el("rngIntroHoldSecQuick").value = config.introHoldSec;
+        el("valIntroHoldSecQuick").textContent = `${Number(config.introHoldSec).toFixed(2)} s`;
+        el("chkIntroHoldSpinRing").checked = !!config.introHoldSpinRing;
+        el("chkIntroHoldSpinRingQuick").checked = !!config.introHoldSpinRing;
+        el("chkMuteFastForward").checked = !!config.muteFastForward;
         el("recAutoStopMode").value = config.recAutoStopMode;
         el("rngRecTailSec").value = config.recTailSec;
         el("valRecTailSec").textContent = `${Number(config.recTailSec).toFixed(1)} s`;
