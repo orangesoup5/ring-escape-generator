@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>旋转缺口圆环逃离生成器 v3.6（零依赖离线版）</title>
+  <title>旋转缺口圆环逃离生成器 v3.7（零依赖离线版）</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ffffff'/%3E%3Cpath d='M48 16 A22 22 0 1 1 32 10' fill='none' stroke='%23111827' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%23ff8fb1' stroke='%23e60012' stroke-width='2'/%3E%3C/svg%3E" />
   <style>
     :root {
@@ -341,17 +341,17 @@
       box-shadow: 0 4px 16px rgba(17, 24, 39, 0.06);
       padding: 5px;
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 4px;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 3px;
     }
 
     .tab-btn {
       border: none;
       background: transparent;
       color: var(--text-muted);
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
-      padding: 7px 4px;
+      padding: 7px 3px;
       border-radius: 9px;
       cursor: pointer;
       white-space: nowrap;
@@ -383,6 +383,138 @@
 
     .tab-tools.show {
       display: flex;
+    }
+
+    /* Dual-Track Custom Presets (v3.7) */
+    .preset-save-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .preset-save-row input[type="text"] {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .preset-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .preset-card {
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      background: var(--surface);
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .preset-card-builtin {
+      background: var(--surface-alt);
+      border-style: dashed;
+    }
+
+    .preset-theme-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .preset-thumb {
+      width: 52px;
+      height: 52px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: repeating-conic-gradient(#f3f4f6 0% 25%, #ffffff 0% 50%) 50% / 12px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      color: #f472b6;
+      font-size: 20px;
+    }
+
+    .preset-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .preset-card-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .preset-card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .preset-badge {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
+    .preset-card-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .preset-card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .preset-rename-row {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .preset-rename-row input[type="text"] {
+      flex: 1;
+      min-width: 0;
+      padding: 4px 8px;
+      font-size: 12px;
+    }
+
+    .preset-empty {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 8px 6px;
+      border: 1px dashed var(--border);
+      border-radius: 9px;
+    }
+
+    .preset-storage-row {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
 
     details.section.section-hidden {
@@ -1026,7 +1158,7 @@
       <div class="stage-header">
         <div class="brand">
           <h1>旋转缺口圆环逃离生成器</h1>
-          <p>v3.6 · 零外部依赖离线版 · 独立音轨防吞音 · 可调下落延迟 · 进度条倍速</p>
+          <p>v3.7 · 零外部依赖离线版 · 独立双轨自定义预设 · 防吞音独立音轨 · 进度条倍速</p>
         </div>
         <div id="statusPill" class="status-pill">
           <span class="status-dot"></span>
@@ -1098,6 +1230,7 @@
         <button type="button" class="tab-btn active" data-tab-target="scene">画面/文案</button>
         <button type="button" class="tab-btn" data-tab-target="assets">素材/音轨</button>
         <button type="button" class="tab-btn" data-tab-target="fx">玩法/特效</button>
+        <button type="button" class="tab-btn" data-tab-target="presets">预设</button>
         <button type="button" class="tab-btn" data-tab-target="record">录制/配置</button>
         <button type="button" class="tab-btn" data-tab-target="all">全部</button>
       </nav>
@@ -1944,6 +2077,58 @@
         </div>
       </details>
 
+      <!-- Dual-Track Custom Presets [presets] (v3.7) -->
+      <details class="section" data-tab="presets" open>
+        <summary>数值参数预设（只改数值 · 贴图/音频/文案全不变）</summary>
+        <div class="section-body">
+          <div class="sub-note" style="padding:7px 10px;font-size:11.5px;">
+            这里只保存与切换<strong>物理、圆环、特效、混音与录制参数</strong>，<strong>不会修改</strong>当前标题文案、角色贴图与四路音频；理论可保存无限个，不会互相覆盖，仅手动删除。
+          </div>
+          <div class="preset-save-row">
+            <input type="text" id="inputParamPresetName" placeholder="给当前数值命名（如：百球爽感快节奏）" maxlength="40" />
+            <button type="button" id="btnSaveParamPreset" class="btn-primary btn-sm">＋ 保存当前数值</button>
+          </div>
+          <div class="preset-card preset-card-builtin">
+            <div class="preset-card-main">
+              <div class="preset-card-title">默认数值预设 <span class="preset-badge">内置</span></div>
+              <div class="preset-card-meta">恢复出厂默认物理 / 圆环 / 特效 / 混音 / 录制数值 · 贴图 / 音频 / 文案全不变</div>
+            </div>
+            <div class="preset-card-actions">
+              <button type="button" id="btnApplyDefaultNumericPreset" class="btn-sm btn-soft">套用默认数值</button>
+            </div>
+          </div>
+          <div id="paramPresetList" class="preset-list"></div>
+          <div id="paramPresetEmpty" class="preset-empty">还没有自定义数值预设，在上方输入名称即可保存。</div>
+        </div>
+      </details>
+
+      <details class="section" data-tab="presets" open>
+        <summary>贴图音频与角色预设（换素材/文案 · 可不动数值）</summary>
+        <div class="section-body">
+          <div class="sub-note" style="padding:7px 10px;font-size:11.5px;">
+            完整保存<strong>8 个素材槽（贴图 / 微粒 / 背景 / 入场 / 碰撞 / 逃离 / BGM / 里程碑）+ 标题文案 + 当时数值</strong>。切换时可选择<strong>「仅换贴图/音频/文案」</strong>（当前数值 100% 不变），或<strong>「整套还原」</strong>。
+          </div>
+          <div class="preset-save-row">
+            <input type="text" id="inputThemePresetName" placeholder="给当前角色/素材命名（如：宁宁起爆器）" maxlength="40" />
+            <button type="button" id="btnSaveThemePreset" class="btn-primary btn-sm">＋ 保存当前贴图音频</button>
+          </div>
+          <div class="drop-zone" id="dropPresetPack" style="padding:8px 10px;">
+            <div class="json-row" style="justify-content:space-between;">
+              <label class="file-btn btn-sm">
+                📥 导入 .ringpack.json 存为新预设
+                <input type="file" id="inputImportPresetPack" accept=".json,application/json" />
+              </label>
+              <button type="button" id="btnClearAssetsKeepNumeric" class="btn-sm">清空贴图音频（保留数值）</button>
+            </div>
+            <div class="drop-hint">也可直接将 <code>.ringpack.json</code> 拖入此处，新增为一条独立角色预设</div>
+          </div>
+          <div class="preset-storage-row">
+            <span id="presetStorageInfo">预设库：0 项（0.0 MB）</span>
+          </div>
+          <div id="themePresetList" class="preset-list"></div>
+          <div id="themePresetEmpty" class="preset-empty">还没有自定义贴图音频预设，导入素材后输入名称即可永久保存。</div>
+        </div>
+      </details>
       <!-- Recording Automation & Cover [record] (A1, A6, B6) -->
       <details class="section" data-tab="record" open>
         <summary>录制自动化与高清封面</summary>
@@ -2465,7 +2650,28 @@
       const TAB_STORAGE_KEY = "ring_escape_tab_v3";
       const IDB_NAME = "RingEscapeAssetsDB_v3";
       const IDB_STORE = "slots";
+      const IDB_PRESETS_STORE = "presets";
+      const IDB_VERSION = 2;
+      const TEXT_CONFIG_KEYS = ["line1", "line2", "highlight", "countTpl", "milestoneTpl"];
       const MAX_IDB_FILE_BYTES = 45 * 1024 * 1024;
+
+      function extractTextConfig(cfg) {
+        const out = {};
+        TEXT_CONFIG_KEYS.forEach((k) => {
+          if (cfg && typeof cfg[k] === "string") out[k] = cfg[k];
+        });
+        return out;
+      }
+
+      function extractNumericConfig(cfg) {
+        const out = {};
+        if (!cfg || typeof cfg !== "object") return out;
+        Object.keys(cfg).forEach((k) => {
+          if (k === "autoSave" || TEXT_CONFIG_KEYS.includes(k)) return;
+          out[k] = cfg[k];
+        });
+        return out;
+      }
       let activeTab = "scene";
       let internalChipDrag = null; // { poolKey, idx }
       let saveConfigTimer = null;
@@ -2543,11 +2749,14 @@
         if (idbPromise) return idbPromise;
         idbPromise = new Promise((resolve) => {
           try {
-            const req = indexedDB.open(IDB_NAME, 1);
+            const req = indexedDB.open(IDB_NAME, IDB_VERSION);
             req.onupgradeneeded = () => {
               const db = req.result;
               if (!db.objectStoreNames.contains(IDB_STORE)) {
                 db.createObjectStore(IDB_STORE);
+              }
+              if (!db.objectStoreNames.contains(IDB_PRESETS_STORE)) {
+                db.createObjectStore(IDB_PRESETS_STORE, { keyPath: "id" });
               }
             };
             req.onsuccess = () => resolve(req.result);
@@ -2630,7 +2839,7 @@
       }
 
       function applyTab(tabName, save = true) {
-        const valid = ["scene", "assets", "fx", "record", "all"];
+        const valid = ["scene", "assets", "fx", "presets", "record", "all"];
         activeTab = valid.includes(tabName) ? tabName : "scene";
         document.querySelectorAll(".tab-btn").forEach((btn) => {
           btn.classList.toggle("active", btn.dataset.tabTarget === activeTab);
@@ -6364,6 +6573,792 @@
         if (!GAMEPLAY_PRESETS[config.gameplayPreset]) config.gameplayPreset = "custom";
       }
 
+      // ============================================================
+      // Dual-Track Custom Presets (v3.7): Numeric vs Theme/Assets
+      // Stored in IndexedDB objectStore "presets" (unlimited local presets)
+      // Zero rng() calls — strictly preserves deterministic physics seeds.
+      // ============================================================
+      let customPresets = [];
+      let presetArmState = null; // { id, action, timer }
+      let presetClearAssetsArmed = false;
+      let presetClearAssetsTimer = null;
+      let editingPresetId = null;
+
+      function fmtPresetDate(ts) {
+        try {
+          const d = new Date(ts || Date.now());
+          const pad = (n) => String(n).padStart(2, "0");
+          return `${d.getMonth() + 1}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        } catch (_) {
+          return "";
+        }
+      }
+
+      function makePresetId(prefix) {
+        return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      }
+
+      function idbPutPreset(rec) {
+        return openAssetsDB().then((db) => {
+          if (!db || !db.objectStoreNames.contains(IDB_PRESETS_STORE)) return false;
+          return new Promise((resolve) => {
+            try {
+              const tx = db.transaction(IDB_PRESETS_STORE, "readwrite");
+              tx.objectStore(IDB_PRESETS_STORE).put(rec);
+              tx.oncomplete = () => resolve(true);
+              tx.onerror = () => resolve(false);
+            } catch (_) {
+              resolve(false);
+            }
+          });
+        });
+      }
+
+      function idbDeletePreset(id) {
+        return openAssetsDB().then((db) => {
+          if (!db || !db.objectStoreNames.contains(IDB_PRESETS_STORE)) return false;
+          return new Promise((resolve) => {
+            try {
+              const tx = db.transaction(IDB_PRESETS_STORE, "readwrite");
+              tx.objectStore(IDB_PRESETS_STORE).delete(id);
+              tx.oncomplete = () => resolve(true);
+              tx.onerror = () => resolve(false);
+            } catch (_) {
+              resolve(false);
+            }
+          });
+        });
+      }
+
+      function idbGetAllPresets() {
+        return openAssetsDB().then((db) => {
+          if (!db || !db.objectStoreNames.contains(IDB_PRESETS_STORE)) return [];
+          return new Promise((resolve) => {
+            try {
+              const tx = db.transaction(IDB_PRESETS_STORE, "readonly");
+              const req = tx.objectStore(IDB_PRESETS_STORE).getAll();
+              req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+              req.onerror = () => resolve([]);
+            } catch (_) {
+              resolve([]);
+            }
+          });
+        });
+      }
+
+      function captureFirstSpriteThumbDataUrl(srcImg) {
+        if (!srcImg) return "";
+        try {
+          const size = 96;
+          const cv = document.createElement("canvas");
+          cv.width = size;
+          cv.height = size;
+          const c = cv.getContext("2d");
+          const iw = srcImg.naturalWidth || srcImg.width || 0;
+          const ih = srcImg.naturalHeight || srcImg.height || 0;
+          if (!iw || !ih) return "";
+          const scale = Math.min((size - 8) / iw, (size - 8) / ih);
+          const dw = iw * scale;
+          const dh = ih * scale;
+          c.drawImage(srcImg, (size - dw) / 2, (size - dh) / 2, dw, dh);
+          return cv.toDataURL("image/png");
+        } catch (_) {
+          return "";
+        }
+      }
+
+      function snapshotAllRawAssetSlots() {
+        const keys = ["sprites", "particleSprites", "bgImage", "introAudio", "collisionAudio", "escapeAudio", "bgmAudio", "milestoneAudio"];
+        const assets = {};
+        let totalBytes = 0;
+        let spriteCount = 0;
+        let audioCount = 0;
+        keys.forEach((k) => {
+          const items = getSlotPayloadForStorage(k).map((it) => ({
+            name: it.name,
+            mimeType: it.mimeType,
+            enabled: it.enabled !== false,
+            rawBytes: it.rawBytes ? it.rawBytes.slice(0) : null,
+          })).filter((it) => it.rawBytes);
+          assets[k] = items;
+          items.forEach((it) => { totalBytes += it.rawBytes.byteLength || 0; });
+          if (k === "sprites") spriteCount = items.length;
+          if (k === "introAudio" || k === "collisionAudio" || k === "escapeAudio" || k === "bgmAudio" || k === "milestoneAudio") {
+            audioCount += items.length;
+          }
+        });
+        return { assets, stats: { spriteCount, audioCount, totalBytes } };
+      }
+
+      function computeNumericSummary(numCfg) {
+        if (!numCfg) return "";
+        const layers = numCfg.ringLayerCount || 1;
+        const speed = Number(numCfg.ringSpeedDeg || 0);
+        const endTxt = numCfg.endMode === "time"
+          ? `${numCfg.timeThreshold || 12.5}s`
+          : `${numCfg.countThreshold || 49}球`;
+        const ratio = numCfg.aspectRatio || "1:1";
+        return `${ratio} · Seed ${numCfg.seed ?? 0} · ${layers}环 · 转速 ${speed}°/s · ${endTxt}`;
+      }
+
+      function clearAllLiveAssetSlots() {
+        stopAllVoices(0.02);
+        stopBgm(true);
+        spriteAssets.forEach((s) => s.url && URL.revokeObjectURL(s.url));
+        particleSprites.forEach((s) => s.url && URL.revokeObjectURL(s.url));
+        if (bgImageEntry && bgImageEntry.url) URL.revokeObjectURL(bgImageEntry.url);
+        spriteAssets.length = 0;
+        particleSprites.length = 0;
+        bgImageEntry = null;
+        bgCacheKey = "";
+        introAudioEntry = null;
+        introExclusiveUntilMs = 0;
+        bgmAudioEntry = null;
+        audioBuffers.length = 0;
+        escapeAudioBuffers.length = 0;
+        milestoneAudioBuffers.length = 0;
+        lastAudioIdx = -1;
+        lastEscapeIdx = -1;
+        milestoneOrderIdx = 0;
+      }
+
+      function syncAllAssetSlotUIAndDB() {
+        renderBgImageInfo();
+        renderSpriteList();
+        renderParticleSpriteList();
+        renderIntroAudioInfo();
+        renderBgmAudioInfo();
+        renderAudioList();
+        renderEscapeAudioList();
+        renderMilestoneAudioList();
+        ["sprites", "particleSprites", "bgImage", "introAudio", "collisionAudio", "escapeAudio", "bgmAudio", "milestoneAudio"].forEach((k) => {
+          userTouchedSlots.add(k);
+          saveAssetSlotToDB(k);
+        });
+      }
+
+      async function createImageEntryFromRawBytes(name, mimeType, rawBytes, enabled) {
+        const blob = new Blob([rawBytes], { type: mimeType || inferMimeFromName(name, "image/png") });
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        await new Promise((r) => { img.onload = r; img.onerror = r; img.src = url; });
+        return {
+          id: assetIdCounter++,
+          img,
+          url,
+          name: name || "image.png",
+          mimeType: mimeType || inferMimeFromName(name, "image/png"),
+          rawBytes,
+          enabled: enabled !== false,
+        };
+      }
+
+      async function restoreRawAssetSlots(assetsBySlot) {
+        clearAllLiveAssetSlots();
+        const src = assetsBySlot && typeof assetsBySlot === "object" ? assetsBySlot : {};
+        const loadImgPool = async (items, targetArr) => {
+          if (!Array.isArray(items)) return;
+          for (const it of items) {
+            if (!it || !it.rawBytes) continue;
+            const copy = it.rawBytes.slice(0);
+            targetArr.push(await createImageEntryFromRawBytes(it.name, it.mimeType, copy, it.enabled !== false));
+          }
+        };
+        await loadImgPool(src.sprites, spriteAssets);
+        await loadImgPool(src.particleSprites, particleSprites);
+        if (Array.isArray(src.bgImage) && src.bgImage[0] && src.bgImage[0].rawBytes) {
+          const it = src.bgImage[0];
+          bgImageEntry = await createImageEntryFromRawBytes(it.name, it.mimeType, it.rawBytes.slice(0), true);
+        }
+
+        const ctxAudio = getOrCreateAudioContext();
+        const loadSingleAud = async (items, isBgm) => {
+          if (!Array.isArray(items) || !items[0] || !items[0].rawBytes) return null;
+          const it = items[0];
+          const copy = it.rawBytes.slice(0);
+          if (!ctxAudio) {
+            pendingLazyAudio.push({
+              fn: async (unlockedCtx) => {
+                const rawBuf = await decodeArrayBuffer(unlockedCtx, copy);
+                if (isBgm) {
+                  bgmAudioEntry = { id: assetIdCounter++, buffer: rawBuf, name: it.name, mimeType: it.mimeType, rawBytes: copy, dur: rawBuf.duration };
+                  renderBgmAudioInfo();
+                } else {
+                  const processed = processAudioBuffer(unlockedCtx, rawBuf);
+                  introAudioEntry = { id: assetIdCounter++, rawBuffer: rawBuf, buffer: processed, name: it.name, mimeType: it.mimeType, rawBytes: copy, rawDur: rawBuf.duration, dur: processed.duration };
+                  renderIntroAudioInfo();
+                }
+              },
+            });
+            return null;
+          }
+          try {
+            const rawBuf = await decodeArrayBuffer(ctxAudio, copy);
+            if (isBgm) {
+              return { id: assetIdCounter++, buffer: rawBuf, name: it.name, mimeType: it.mimeType, rawBytes: copy, dur: rawBuf.duration };
+            }
+            const processed = processAudioBuffer(ctxAudio, rawBuf);
+            return { id: assetIdCounter++, rawBuffer: rawBuf, buffer: processed, name: it.name, mimeType: it.mimeType, rawBytes: copy, rawDur: rawBuf.duration, dur: processed.duration };
+          } catch (_) {
+            return null;
+          }
+        };
+        introAudioEntry = await loadSingleAud(src.introAudio, false);
+        bgmAudioEntry = await loadSingleAud(src.bgmAudio, true);
+
+        const loadAudPool = async (items, targetArr, renderFn) => {
+          if (!Array.isArray(items)) return;
+          for (const it of items) {
+            if (!it || !it.rawBytes) continue;
+            const copy = it.rawBytes.slice(0);
+            if (!ctxAudio) {
+              pendingLazyAudio.push({
+                fn: async (unlockedCtx) => {
+                  const rawBuf = await decodeArrayBuffer(unlockedCtx, copy);
+                  const processed = processAudioBuffer(unlockedCtx, rawBuf);
+                  targetArr.push({ id: assetIdCounter++, rawBuffer: rawBuf, buffer: processed, name: it.name, mimeType: it.mimeType, rawBytes: copy, rawDur: rawBuf.duration, dur: processed.duration, enabled: it.enabled !== false });
+                  renderFn();
+                },
+              });
+              continue;
+            }
+            try {
+              const rawBuf = await decodeArrayBuffer(ctxAudio, copy);
+              const processed = processAudioBuffer(ctxAudio, rawBuf);
+              targetArr.push({
+                id: assetIdCounter++,
+                rawBuffer: rawBuf,
+                buffer: processed,
+                name: it.name || "clip.wav",
+                mimeType: it.mimeType || inferMimeFromName(it.name),
+                rawBytes: copy,
+                rawDur: rawBuf.duration,
+                dur: processed.duration,
+                enabled: it.enabled !== false,
+              });
+            } catch (_) {}
+          }
+        };
+        await loadAudPool(src.collisionAudio, audioBuffers, renderAudioList);
+        await loadAudPool(src.escapeAudio, escapeAudioBuffers, renderEscapeAudioList);
+        await loadAudPool(src.milestoneAudio, milestoneAudioBuffers, renderMilestoneAudioList);
+
+        syncAllAssetSlotUIAndDB();
+        updateAudioStatusUI();
+      }
+
+      function applyNumericOnly(numCfg) {
+        const keepText = extractTextConfig(config);
+        const keepAutoSave = config.autoSave;
+        normalizeConfigObject({ ...DEFAULT_CONFIG, ...numCfg, ...keepText });
+        config.autoSave = keepAutoSave;
+        bgCacheKey = "";
+        syncControlsFromConfig();
+        saveConfigNow();
+        applyCanvasLayout(false);
+        resetSim(!config.pauseOnReset);
+      }
+
+      function applyTextOnly(textCfg) {
+        if (!textCfg || typeof textCfg !== "object") return;
+        TEXT_CONFIG_KEYS.forEach((k) => {
+          if (typeof textCfg[k] === "string") config[k] = textCfg[k];
+        });
+        syncControlsFromConfig();
+        saveConfigNow();
+      }
+
+      function isPresetActionArmed(id, action) {
+        return !!(presetArmState && presetArmState.id === id && presetArmState.action === action);
+      }
+
+      function armPresetAction(id, action) {
+        if (presetArmState && presetArmState.timer) clearTimeout(presetArmState.timer);
+        presetArmState = {
+          id,
+          action,
+          timer: setTimeout(() => {
+            presetArmState = null;
+            renderCustomPresetLists();
+          }, 3200),
+        };
+        renderCustomPresetLists();
+      }
+
+      function clearPresetArm() {
+        if (presetArmState && presetArmState.timer) clearTimeout(presetArmState.timer);
+        presetArmState = null;
+      }
+
+      function sanitizeDownloadName(name) {
+        return String(name || "preset").replace(/[<>:"/\\|?*\x00-\x1f]/g, "_").trim() || "preset";
+      }
+
+      function exportSingleParamPreset(p) {
+        const data = { ...DEFAULT_CONFIG, ...(p.numericConfig || {}) };
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${sanitizeDownloadName(p.name)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`已导出数值预设：${p.name}`);
+      }
+
+      function exportSingleThemePreset(p) {
+        showToast(`正在导出主题包：${p.name}…`);
+        const encode = (slotArr) => (Array.isArray(slotArr) ? slotArr : []).map((it) => ({
+          name: it.name,
+          mimeType: it.mimeType,
+          enabled: it.enabled !== false,
+          dataB64: arrayBufferToBase64(it.rawBytes),
+        }));
+        const rawAssets = p.assets || {};
+        const pack = {
+          __ringEscapePack: true,
+          version: "3.7",
+          name: p.name,
+          exportedAt: new Date().toISOString(),
+          config: p.fullConfig ? { ...p.fullConfig } : { ...config },
+          assets: {
+            sprites: encode(rawAssets.sprites),
+            particleSprites: encode(rawAssets.particleSprites),
+            bgImage: encode(rawAssets.bgImage),
+            introAudio: encode(rawAssets.introAudio),
+            collisionAudio: encode(rawAssets.collisionAudio),
+            escapeAudio: encode(rawAssets.escapeAudio),
+            bgmAudio: encode(rawAssets.bgmAudio),
+            milestoneAudio: encode(rawAssets.milestoneAudio),
+          },
+        };
+        const blob = new Blob([JSON.stringify(pack)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${sanitizeDownloadName(p.name)}.ringpack.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        showToast(`已导出：${p.name}.ringpack.json（${(blob.size / 1048576).toFixed(2)} MB）`);
+      }
+
+      function renderInlineRenameRow(p) {
+        const row = document.createElement("div");
+        row.className = "preset-rename-row";
+        const inp = document.createElement("input");
+        inp.type = "text";
+        inp.value = p.name;
+        inp.maxLength = 40;
+        const okBtn = document.createElement("button");
+        okBtn.type = "button";
+        okBtn.className = "btn-sm btn-primary";
+        okBtn.textContent = "保存";
+        const cancelBtn = document.createElement("button");
+        cancelBtn.type = "button";
+        cancelBtn.className = "btn-sm";
+        cancelBtn.textContent = "取消";
+        const commit = async () => {
+          const nextName = inp.value.trim();
+          if (!nextName) { showToast("名称不能为空"); return; }
+          p.name = nextName;
+          p.updatedAt = Date.now();
+          editingPresetId = null;
+          await idbPutPreset(p);
+          renderCustomPresetLists();
+          showToast(`已重命名为：${nextName}`);
+        };
+        okBtn.onclick = commit;
+        cancelBtn.onclick = () => { editingPresetId = null; renderCustomPresetLists(); };
+        inp.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") { e.preventDefault(); commit(); }
+          else if (e.key === "Escape") { editingPresetId = null; renderCustomPresetLists(); }
+        });
+        row.appendChild(inp);
+        row.appendChild(okBtn);
+        row.appendChild(cancelBtn);
+        setTimeout(() => inp.focus(), 0);
+        return row;
+      }
+
+      function renderCustomPresetLists() {
+        const paramList = el("paramPresetList");
+        const paramEmpty = el("paramPresetEmpty");
+        const themeList = el("themePresetList");
+        const themeEmpty = el("themePresetEmpty");
+        const infoEl = el("presetStorageInfo");
+        if (!paramList || !themeList) return;
+
+        const params = customPresets.filter((p) => p.kind === "param").sort((a, b) => (b.updatedAt || b.savedAt || 0) - (a.updatedAt || a.savedAt || 0));
+        const themes = customPresets.filter((p) => p.kind === "theme").sort((a, b) => (b.updatedAt || b.savedAt || 0) - (a.updatedAt || a.savedAt || 0));
+
+        const totalBytes = themes.reduce((acc, t) => acc + ((t.stats && t.stats.totalBytes) || 0), 0);
+        if (infoEl) {
+          infoEl.textContent = `预设库：数值 ${params.length} 项 · 贴图音频 ${themes.length} 项（共 ${(totalBytes / 1048576).toFixed(1)} MB）`;
+        }
+
+        paramList.innerHTML = "";
+        if (paramEmpty) paramEmpty.style.display = params.length === 0 ? "block" : "none";
+        params.forEach((p) => {
+          const card = document.createElement("div");
+          card.className = "preset-card";
+          const main = document.createElement("div");
+          main.className = "preset-card-main";
+          if (editingPresetId === p.id) {
+            main.appendChild(renderInlineRenameRow(p));
+          } else {
+            const title = document.createElement("div");
+            title.className = "preset-card-title";
+            title.textContent = p.name;
+            const meta = document.createElement("div");
+            meta.className = "preset-card-meta";
+            meta.textContent = `${computeNumericSummary(p.numericConfig)} · ${fmtPresetDate(p.updatedAt || p.savedAt)}`;
+            main.appendChild(title);
+            main.appendChild(meta);
+          }
+          const acts = document.createElement("div");
+          acts.className = "preset-card-actions";
+          const bApply = document.createElement("button");
+          bApply.type = "button";
+          bApply.className = "btn-sm btn-soft";
+          bApply.textContent = "套用数值";
+          bApply.onclick = () => {
+            applyNumericOnly(p.numericConfig || {});
+            showToast(`已套用数值预设「${p.name}」（贴图/音频/文案未变）`);
+          };
+          const bOver = document.createElement("button");
+          bOver.type = "button";
+          const overArmed = isPresetActionArmed(p.id, "overwrite");
+          bOver.className = "btn-sm" + (overArmed ? " btn-warn-armed" : "");
+          bOver.textContent = overArmed ? "确认覆盖" : "覆盖";
+          bOver.onclick = async () => {
+            if (!overArmed) { armPresetAction(p.id, "overwrite"); return; }
+            clearPresetArm();
+            p.numericConfig = extractNumericConfig(config);
+            p.updatedAt = Date.now();
+            await idbPutPreset(p);
+            renderCustomPresetLists();
+            showToast(`已用当前数值覆盖「${p.name}」`);
+          };
+          const bRen = document.createElement("button");
+          bRen.type = "button";
+          bRen.className = "btn-sm";
+          bRen.textContent = "重命名";
+          bRen.onclick = () => { editingPresetId = p.id; renderCustomPresetLists(); };
+          const bExp = document.createElement("button");
+          bExp.type = "button";
+          bExp.className = "btn-sm";
+          bExp.textContent = "导出JSON";
+          bExp.onclick = () => exportSingleParamPreset(p);
+          const bDel = document.createElement("button");
+          bDel.type = "button";
+          const delArmed = isPresetActionArmed(p.id, "delete");
+          bDel.className = "btn-sm" + (delArmed ? " btn-warn-armed" : "");
+          bDel.textContent = delArmed ? "确认删除" : "删除";
+          bDel.onclick = async () => {
+            if (!delArmed) { armPresetAction(p.id, "delete"); return; }
+            clearPresetArm();
+            await idbDeletePreset(p.id);
+            customPresets = customPresets.filter((x) => x.id !== p.id);
+            renderCustomPresetLists();
+            showToast(`已删除数值预设「${p.name}」`);
+          };
+          acts.append(bApply, bOver, bRen, bExp, bDel);
+          card.append(main, acts);
+          paramList.appendChild(card);
+        });
+
+        themeList.innerHTML = "";
+        if (themeEmpty) themeEmpty.style.display = themes.length === 0 ? "block" : "none";
+        themes.forEach((p) => {
+          const card = document.createElement("div");
+          card.className = "preset-card preset-card-theme";
+          const top = document.createElement("div");
+          top.className = "preset-theme-head";
+          const thumb = document.createElement("div");
+          thumb.className = "preset-thumb";
+          if (p.thumbDataUrl) {
+            const img = document.createElement("img");
+            img.src = p.thumbDataUrl;
+            img.alt = p.name;
+            thumb.appendChild(img);
+          } else {
+            thumb.textContent = "●";
+          }
+          const main = document.createElement("div");
+          main.className = "preset-card-main";
+          if (editingPresetId === p.id) {
+            main.appendChild(renderInlineRenameRow(p));
+          } else {
+            const title = document.createElement("div");
+            title.className = "preset-card-title";
+            title.textContent = p.name;
+            const st = p.stats || { spriteCount: 0, audioCount: 0, totalBytes: 0 };
+            const meta = document.createElement("div");
+            meta.className = "preset-card-meta";
+            meta.textContent = `${st.spriteCount} 贴图 · ${st.audioCount} 音频 · ${(st.totalBytes / 1048576).toFixed(1)} MB · ${fmtPresetDate(p.updatedAt || p.savedAt)}`;
+            main.appendChild(title);
+            main.appendChild(meta);
+          }
+          top.append(thumb, main);
+
+          const acts = document.createElement("div");
+          acts.className = "preset-card-actions";
+          const bAssetsOnly = document.createElement("button");
+          bAssetsOnly.type = "button";
+          bAssetsOnly.className = "btn-sm btn-primary";
+          bAssetsOnly.textContent = "仅换贴图/音频/文案";
+          bAssetsOnly.onclick = async () => {
+            showToast(`正在切换素材「${p.name}」…`);
+            applyTextOnly(p.textConfig || extractTextConfig(p.fullConfig || {}));
+            await restoreRawAssetSlots(p.assets || {});
+            resetSim(!config.pauseOnReset);
+            showToast(`已切换「${p.name}」的贴图/音频/文案（当前数值未变）`);
+          };
+          const bFull = document.createElement("button");
+          bFull.type = "button";
+          bFull.className = "btn-sm btn-soft";
+          bFull.textContent = "整套还原";
+          bFull.onclick = async () => {
+            showToast(`正在整套还原「${p.name}」…`);
+            const keepAutoSave = config.autoSave;
+            normalizeConfigObject({ ...DEFAULT_CONFIG, ...(p.fullConfig || {}) });
+            config.autoSave = keepAutoSave;
+            bgCacheKey = "";
+            syncControlsFromConfig();
+            saveConfigNow();
+            await restoreRawAssetSlots(p.assets || {});
+            applyCanvasLayout(false);
+            resetSim(!config.pauseOnReset);
+            showToast(`已整套还原「${p.name}」`);
+          };
+          const bNum = document.createElement("button");
+          bNum.type = "button";
+          bNum.className = "btn-sm";
+          bNum.textContent = "仅套数值";
+          bNum.onclick = () => {
+            applyNumericOnly(extractNumericConfig(p.fullConfig || {}));
+            showToast(`已套用「${p.name}」的数值参数（贴图/音频/文案未变）`);
+          };
+          const bOver = document.createElement("button");
+          bOver.type = "button";
+          const overArmed = isPresetActionArmed(p.id, "overwrite");
+          bOver.className = "btn-sm" + (overArmed ? " btn-warn-armed" : "");
+          bOver.textContent = overArmed ? "确认覆盖" : "覆盖";
+          bOver.onclick = async () => {
+            if (!overArmed) { armPresetAction(p.id, "overwrite"); return; }
+            clearPresetArm();
+            const snap = snapshotAllRawAssetSlots();
+            const firstSprite = spriteAssets.find((s) => s.enabled !== false) || spriteAssets[0];
+            p.fullConfig = { ...config };
+            p.textConfig = extractTextConfig(config);
+            p.assets = snap.assets;
+            p.stats = snap.stats;
+            p.thumbDataUrl = captureFirstSpriteThumbDataUrl(firstSprite && firstSprite.img);
+            p.updatedAt = Date.now();
+            await idbPutPreset(p);
+            renderCustomPresetLists();
+            showToast(`已用当前贴图/音频/参数覆盖「${p.name}」`);
+          };
+          const bRen = document.createElement("button");
+          bRen.type = "button";
+          bRen.className = "btn-sm";
+          bRen.textContent = "重命名";
+          bRen.onclick = () => { editingPresetId = p.id; renderCustomPresetLists(); };
+          const bExp = document.createElement("button");
+          bExp.type = "button";
+          bExp.className = "btn-sm";
+          bExp.textContent = "导出包";
+          bExp.onclick = () => exportSingleThemePreset(p);
+          const bDel = document.createElement("button");
+          bDel.type = "button";
+          const delArmed = isPresetActionArmed(p.id, "delete");
+          bDel.className = "btn-sm" + (delArmed ? " btn-warn-armed" : "");
+          bDel.textContent = delArmed ? "确认删除" : "删除";
+          bDel.onclick = async () => {
+            if (!delArmed) { armPresetAction(p.id, "delete"); return; }
+            clearPresetArm();
+            await idbDeletePreset(p.id);
+            customPresets = customPresets.filter((x) => x.id !== p.id);
+            renderCustomPresetLists();
+            showToast(`已删除预设「${p.name}」`);
+          };
+          acts.append(bAssetsOnly, bFull, bNum, bOver, bRen, bExp, bDel);
+          card.append(top, acts);
+          themeList.appendChild(card);
+        });
+      }
+
+      async function saveCurrentAsParamPreset() {
+        const inp = el("inputParamPresetName");
+        const rawName = inp ? inp.value.trim() : "";
+        const name = rawName || `数值预设 ${customPresets.filter((p) => p.kind === "param").length + 1}`;
+        const rec = {
+          id: makePresetId("param"),
+          kind: "param",
+          name,
+          savedAt: Date.now(),
+          updatedAt: Date.now(),
+          numericConfig: extractNumericConfig(config),
+        };
+        const ok = await idbPutPreset(rec);
+        if (!ok) { showToast("浏览器存储不可用，保存失败"); return; }
+        customPresets.push(rec);
+        if (inp) inp.value = "";
+        renderCustomPresetLists();
+        showToast(`已保存数值预设「${name}」`);
+      }
+
+      async function saveCurrentAsThemePreset() {
+        const inp = el("inputThemePresetName");
+        const rawName = inp ? inp.value.trim() : "";
+        const name = rawName || `角色预设 ${customPresets.filter((p) => p.kind === "theme").length + 1}`;
+        const snap = snapshotAllRawAssetSlots();
+        const firstSprite = spriteAssets.find((s) => s.enabled !== false) || spriteAssets[0];
+        const rec = {
+          id: makePresetId("theme"),
+          kind: "theme",
+          name,
+          savedAt: Date.now(),
+          updatedAt: Date.now(),
+          textConfig: extractTextConfig(config),
+          fullConfig: { ...config },
+          assets: snap.assets,
+          stats: snap.stats,
+          thumbDataUrl: captureFirstSpriteThumbDataUrl(firstSprite && firstSprite.img),
+        };
+        const ok = await idbPutPreset(rec);
+        if (!ok) { showToast("保存失败（可能超出浏览器存储空间上限）"); return; }
+        customPresets.push(rec);
+        if (inp) inp.value = "";
+        renderCustomPresetLists();
+        showToast(`已保存贴图音频预设「${name}」（${snap.stats.spriteCount} 贴图 · ${snap.stats.audioCount} 音频）`);
+      }
+
+      async function importPackFileAsNewPreset(file) {
+        if (!file) return;
+        try {
+          const parsed = JSON.parse(await file.text());
+          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("invalid");
+          const baseName = (parsed.name || file.name.replace(/\.ringpack\.json$|\.json$/i, "")).trim() || "导入预设";
+          const isPack = !!(parsed.__ringEscapePack && parsed.config);
+          if (!isPack) {
+            const rec = {
+              id: makePresetId("param"),
+              kind: "param",
+              name: baseName,
+              savedAt: Date.now(),
+              updatedAt: Date.now(),
+              numericConfig: extractNumericConfig(parsed),
+            };
+            await idbPutPreset(rec);
+            customPresets.push(rec);
+            renderCustomPresetLists();
+            showToast(`已将参数 JSON 存入数值预设「${baseName}」`);
+            return;
+          }
+          const keys = ["sprites", "particleSprites", "bgImage", "introAudio", "collisionAudio", "escapeAudio", "bgmAudio", "milestoneAudio"];
+          const rawAssets = {};
+          let totalBytes = 0;
+          let spriteCount = 0;
+          let audioCount = 0;
+          keys.forEach((k) => {
+            const list = Array.isArray(parsed.assets && parsed.assets[k]) ? parsed.assets[k] : [];
+            rawAssets[k] = list.filter((it) => it && it.dataB64).map((it) => {
+              const ab = base64ToArrayBuffer(it.dataB64);
+              totalBytes += ab.byteLength;
+              return { name: it.name || "asset", mimeType: it.mimeType || inferMimeFromName(it.name), enabled: it.enabled !== false, rawBytes: ab };
+            });
+            if (k === "sprites") spriteCount = rawAssets[k].length;
+            if (k !== "sprites" && k !== "particleSprites" && k !== "bgImage") audioCount += rawAssets[k].length;
+          });
+          let thumbDataUrl = "";
+          if (rawAssets.sprites[0]) {
+            const tmp = await createImageEntryFromRawBytes(rawAssets.sprites[0].name, rawAssets.sprites[0].mimeType, rawAssets.sprites[0].rawBytes.slice(0), true);
+            thumbDataUrl = captureFirstSpriteThumbDataUrl(tmp.img);
+            if (tmp.url) URL.revokeObjectURL(tmp.url);
+          }
+          const rec = {
+            id: makePresetId("theme"),
+            kind: "theme",
+            name: baseName,
+            savedAt: Date.now(),
+            updatedAt: Date.now(),
+            textConfig: extractTextConfig(parsed.config || {}),
+            fullConfig: { ...DEFAULT_CONFIG, ...(parsed.config || {}) },
+            assets: rawAssets,
+            stats: { spriteCount, audioCount, totalBytes },
+            thumbDataUrl,
+          };
+          await idbPutPreset(rec);
+          customPresets.push(rec);
+          renderCustomPresetLists();
+          showToast(`已导入新预设「${baseName}」（${spriteCount} 贴图 · ${audioCount} 音频）`);
+        } catch (_) {
+          showToast("预设包格式错误，导入失败");
+        }
+      }
+
+      async function loadCustomPresetsFromDB() {
+        customPresets = await idbGetAllPresets();
+        renderCustomPresetLists();
+      }
+
+      function bindCustomPresetsUI(helpers) {
+        const { setupDropZone } = helpers || {};
+        el("btnSaveParamPreset").addEventListener("click", saveCurrentAsParamPreset);
+        el("inputParamPresetName").addEventListener("keydown", (e) => {
+          if (e.key === "Enter") { e.preventDefault(); saveCurrentAsParamPreset(); }
+        });
+        el("btnApplyDefaultNumericPreset").addEventListener("click", () => {
+          applyNumericOnly(extractNumericConfig(DEFAULT_CONFIG));
+          showToast("已套用「默认数值预设」（贴图 / 音频 / 文案全不变）");
+        });
+
+        el("btnSaveThemePreset").addEventListener("click", saveCurrentAsThemePreset);
+        el("inputThemePresetName").addEventListener("keydown", (e) => {
+          if (e.key === "Enter") { e.preventDefault(); saveCurrentAsThemePreset(); }
+        });
+        el("inputImportPresetPack").addEventListener("change", async (e) => {
+          const f = e.target.files && e.target.files[0];
+          e.target.value = "";
+          if (f) await importPackFileAsNewPreset(f);
+        });
+        el("btnClearAssetsKeepNumeric").addEventListener("click", () => {
+          const btn = el("btnClearAssetsKeepNumeric");
+          if (!presetClearAssetsArmed) {
+            presetClearAssetsArmed = true;
+            btn.classList.add("btn-warn-armed");
+            btn.textContent = "再点一次确认清空素材";
+            clearTimeout(presetClearAssetsTimer);
+            presetClearAssetsTimer = setTimeout(() => {
+              presetClearAssetsArmed = false;
+              btn.classList.remove("btn-warn-armed");
+              btn.textContent = "清空贴图音频（保留数值）";
+            }, 3200);
+            return;
+          }
+          clearTimeout(presetClearAssetsTimer);
+          presetClearAssetsArmed = false;
+          btn.classList.remove("btn-warn-armed");
+          btn.textContent = "清空贴图音频（保留数值）";
+          clearAllLiveAssetSlots();
+          syncAllAssetSlotUIAndDB();
+          updateAudioStatusUI();
+          resetSim(!config.pauseOnReset);
+          showToast("已清空当前贴图与音频（数值参数保持不变）");
+        });
+        if (setupDropZone) {
+          setupDropZone("dropPresetPack", async (files) => {
+            const jf = files.find((f) => /\.json$/i.test(f.name));
+            if (!jf) { showToast("请拖入 .ringpack.json 或 .json 文件"); return; }
+            await importPackFileAsNewPreset(jf);
+          });
+        }
+      }
       // Bindings: Controls <-> config
       function bindUI() {
         // Case-insensitive file-drag detector (ignores internal chip reordering drags!)
@@ -6892,7 +7887,7 @@
           showToast("正在打包完整主题包…");
           const pack = {
             __ringEscapePack: true,
-            version: "3.6",
+            version: "3.7",
             exportedAt: new Date().toISOString(),
             config: { ...config },
             assets: {
@@ -7760,6 +8755,8 @@
           e.target.value = "";
           if (file) await importJsonFile(file);
         });
+
+        bindCustomPresetsUI({ setupDropZone });
       }
 
       function syncControlsFromConfig() {
@@ -8401,6 +9398,7 @@
       applyCanvasLayout(false);
       resetSim(!config.pauseOnReset, { skipAudio: true });
       restoreAssetsFromDB();
+      loadCustomPresetsFromDB();
       requestAnimationFrame(loop);
     })();
   </script>
