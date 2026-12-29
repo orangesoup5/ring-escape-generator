@@ -1,0 +1,592 @@
+      <!-- Sprites & Scale [assets] (classic-only; arena has independent fighter cards!) -->
+      <details class="section" data-mode="classic" data-tab="assets" open>
+        <summary>角色贴图与视觉比例</summary>
+        <div class="section-body">
+          <div class="field">
+            <label>角色贴图 <span class="val" id="spriteCountLabel">默认扁平多色球</span></label>
+            <div class="drop-zone" id="dropSprites">
+              <div class="btn-group">
+                <label class="file-btn btn-sm">
+                  ＋ 选择贴图（可多选）
+                  <input type="file" id="inputSprites" accept="image/*" multiple />
+                </label>
+                <button type="button" id="btnClearSprites" class="btn-sm">恢复默认圆球</button>
+              </div>
+              <div class="drop-hint">可直接拖入图片/文件夹；左上角 <code>✓</code> 临时停用，按住标签拖拽可排序</div>
+              <div id="spriteList" class="asset-list"></div>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="defaultBallSkin">默认小球皮肤（未导入贴图时）</label>
+              <select id="defaultBallSkin">
+                <option value="flat_palette" selected>现代扁平 · 鲜明多色（默认）</option>
+                <option value="flat_single">现代扁平 · 统一单色</option>
+                <option value="classic_gloss">旧版 · 高光渐变粉球</option>
+              </select>
+            </div>
+            <div class="field" id="defaultBallBorderWrap">
+              <label for="defaultBallBorder">纯色球描边</label>
+              <select id="defaultBallBorder">
+                <option value="white" selected>极细白边（默认）</option>
+                <option value="none">无描边</option>
+                <option value="dark">深色细边</option>
+              </select>
+            </div>
+          </div>
+          <div class="field" id="defaultBallColorWrap" style="display:none;">
+            <label for="colorDefaultBall">统一单色球颜色</label>
+            <input type="color" id="colorDefaultBall" value="#3b82f6" style="width:100%;" />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="spritePickMode">多贴图选取模式</label>
+              <select id="spritePickMode">
+                <option value="random" selected>每次生成随机抽取</option>
+                <option value="cycle">顺序循环</option>
+                <option value="first">单一固定（第一张）</option>
+              </select>
+            </div>
+            <div class="field" style="justify-content: flex-end;">
+              <label class="check-row">
+                <input type="checkbox" id="chkCircleClip" />
+                圆形裁切贴图
+              </label>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="spriteFitMode">异形图适配方式</label>
+              <select id="spriteFitMode">
+                <option value="contain" selected>按长边适应（完整不裁）</option>
+                <option value="area">等面积折中（推荐全身图）</option>
+                <option value="cover">按短边填满（更饱满）</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>角色基础半径 <span class="val" id="valBaseRadiusQuick">1.00× (58px)</span></label>
+              <input type="range" id="rngBaseRadiusQuick" min="16" max="140" step="1" value="58" />
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>贴图视觉缩放 <span class="val" id="valSpriteScale">1.00×</span></label>
+              <input type="range" id="rngSpriteScale" min="0.40" max="2.50" step="0.05" value="1.00" />
+            </div>
+            <div class="field">
+              <label>碰撞箱大小缩放 <span class="val" id="valHitboxScale">1.00× (58px)</span></label>
+              <input type="range" id="rngHitboxScale" min="0.35" max="1.80" step="0.05" value="1.00" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="motionModeQuick">贴图动态（碰撞旋转 / Q弹挤压）</label>
+            <select id="motionModeQuick">
+              <option value="both" selected>旋转 + Q弹挤压（推荐）</option>
+              <option value="squash">仅 Q弹挤压变形（Squash &amp; Stretch）</option>
+              <option value="rotate">随碰撞微幅旋转</option>
+              <option value="upright">保持直立不旋转（原视频风格）</option>
+            </select>
+          </div>
+          <label class="check-row">
+            <input type="checkbox" id="chkShowHitbox" />
+            显示物理碰撞圆辅助线（录制与截图自动隐藏）
+          </label>
+        </div>
+      </details>
+
+      <!-- 3-Track Event Audio Assets [assets] (classic-only; arena uses per-fighter 5-audio workbench!) -->
+      <details class="section" data-mode="classic" data-tab="assets" open>
+        <summary>3 路事件音轨（入场 / 碰撞 / 逃离）</summary>
+        <div class="section-body">
+          <div class="field">
+            <label>入场音频（开场独立语音） <span class="val" id="introAudioLabel">未设置</span></label>
+            <div class="drop-zone" id="dropIntroAudio">
+              <div class="btn-group">
+                <label class="file-btn btn-sm">
+                  ＋ 选择入场音频
+                  <input type="file" id="inputIntroAudio" accept="audio/*" />
+                </label>
+                <button type="button" id="btnClearIntroAudio" class="btn-sm">清除</button>
+              </div>
+              <div class="drop-hint">可直接拖入 1 条音频文件（WAV / MP3 / OGG / M4A）</div>
+              <div id="introAudioInfo" class="asset-list"></div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="introAudioMode">入场音频触发与叠音策略</label>
+            <select id="introAudioMode">
+              <option value="on_start" selected>开始 / 重置瞬间播放（与碰撞·逃离音正常叠音）</option>
+              <option value="start_mute_collision">开场播放，播完前仅屏蔽碰撞音（保留逃离音）</option>
+              <option value="first_hit">首次碰撞时触发入场音（不吞逃离音）</option>
+              <option value="start_exclusive">开场播放，播完前屏蔽全部碰撞与逃离音</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>入场音量 <span class="val" id="valIntroVol">95%</span></label>
+              <input type="range" id="rngIntroVol" min="0" max="150" step="5" value="95" />
+            </div>
+            <div class="field">
+              <label>开始下落延迟 <span class="val" id="valIntroHoldSecQuick">0.30 s</span></label>
+              <input type="range" id="rngIntroHoldSecQuick" min="0" max="3" step="0.05" value="0.30" />
+            </div>
+          </div>
+          <label class="check-row classic-only">
+            <input type="checkbox" id="chkIntroHoldSpinRingQuick" />
+            等待下落期间外圈圆环先旋转（默认一起定格保 Seed）
+          </label>
+
+          <hr style="border:none;border-top:1px solid var(--border);margin:2px 0;" />
+
+          <div class="field">
+            <label>碰撞音频池（撞环 / 撞球） <span class="val" id="audioCountLabel">内置合成音</span></label>
+            <div class="drop-zone" id="dropAudio">
+              <div class="btn-group">
+                <label class="file-btn btn-sm">
+                  ＋ 选择碰撞音频
+                  <input type="file" id="inputAudio" accept="audio/*" multiple />
+                </label>
+                <button type="button" id="btnClearAudio" class="btn-sm">恢复合成音</button>
+                <button type="button" id="btnTestSound" class="btn-sm">试听</button>
+              </div>
+              <div class="drop-hint">拖入多条短音频或文件夹；点 <code>🔊</code> 临时静音，按住标签拖拽排序</div>
+              <div id="audioList" class="asset-list"></div>
+            </div>
+          </div>
+
+          <hr style="border:none;border-top:1px solid var(--border);margin:2px 0;" />
+
+          <div class="field">
+            <label>逃离音频池（穿过缺口瞬间） <span class="val" id="escapeAudioCountLabel">内置逃离音</span></label>
+            <div class="drop-zone" id="dropEscapeAudio">
+              <div class="btn-group">
+                <label class="file-btn btn-sm">
+                  ＋ 选择逃离音频
+                  <input type="file" id="inputEscapeAudio" accept="audio/*" multiple />
+                </label>
+                <button type="button" id="btnClearEscapeAudio" class="btn-sm">恢复内置音</button>
+                <button type="button" id="btnTestEscapeSound" class="btn-sm">试听</button>
+              </div>
+              <div class="drop-hint">拖入多条逃离语音或文件夹（独立于碰撞音，支持静音与排序）</div>
+              <div id="escapeAudioList" class="asset-list"></div>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Looping BGM Track [assets / arena_audio] (shared across both modes) -->
+      <details class="section" data-mode="both" data-tab="assets" data-arena-tab="arena_audio" open>
+        <summary>循环 BGM 背景音乐</summary>
+        <div class="section-body">
+          <div class="field">
+            <label>循环 BGM 背景音乐（第 4 路音轨） <span class="val" id="bgmAudioLabel">未设置</span></label>
+            <div class="drop-zone" id="dropBgmAudio">
+              <div class="btn-group">
+                <label class="file-btn btn-sm">
+                  ＋ 选择 BGM
+                  <input type="file" id="inputBgmAudio" accept="audio/*" />
+                </label>
+                <button type="button" id="btnTestBgm" class="btn-sm">试听</button>
+                <button type="button" id="btnClearBgmAudio" class="btn-sm">清除</button>
+              </div>
+              <div class="drop-hint">拖入 1 首音乐，自动混入录制（保留原始动态，不做语音静音裁剪）</div>
+              <div id="bgmAudioInfo" class="asset-list"></div>
+            </div>
+          </div>
+          <div class="field-row">
+            <label class="check-row"><input type="checkbox" id="chkBgmEnabled" checked /> 启用 BGM</label>
+            <label class="check-row"><input type="checkbox" id="chkBgmLoop" checked /> 循环播放</label>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>BGM 音量 <span class="val" id="valBgmVol">45%</span></label>
+              <input type="range" id="rngBgmVol" min="0" max="150" step="5" value="45" />
+            </div>
+            <div class="field">
+              <label for="bgmResetMode">重置时行为</label>
+              <select id="bgmResetMode">
+                <option value="record_only" selected>仅录制时重头对齐</option>
+                <option value="always">每次重置重头播</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-row" style="align-items:center;">
+            <label class="check-row"><input type="checkbox" id="chkBgmDucking" checked /> 人声响起时压低 BGM</label>
+            <div class="field">
+              <label>压低幅度 <span class="val" id="valBgmDuckAmt">35%</span></label>
+              <input type="range" id="rngBgmDuckAmt" min="10" max="80" step="5" value="35" />
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Milestone Easter Egg [assets / arena_fx] (shared!) -->
+      <details class="section" data-mode="both" data-tab="assets" data-arena-tab="arena_fx">
+        <summary>里程碑彩蛋（图文 + 语音）</summary>
+        <div class="section-body">
+          <div class="field-row" style="align-items:center;">
+            <label class="check-row"><input type="checkbox" id="chkMilestoneEnabled" /> 启用里程碑彩蛋</label>
+            <label class="check-row"><input type="checkbox" id="chkMilestonePreviewLock" /> 锁定画布对位预览</label>
+          </div>
+          <div class="btn-group">
+            <button type="button" id="btnTestMilestone" class="btn-sm btn-soft">🎬 试播彩蛋</button>
+            <button type="button" id="btnCycleMilestonePreview" class="btn-sm">🔄 切换预览节点</button>
+            <button type="button" id="btnResetMilestonePos" class="btn-sm">位置归零</button>
+          </div>
+          <div class="sub-note" style="padding:6px 9px;font-size:11px;">
+            勾选「锁定画布对位预览」后，彩蛋直接停留在画面中方便拖动滑块实时对位（录制与截图时自动隐藏）。
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="txtMilestoneTargets">触发数量节点（逗号分隔）</label>
+              <input type="text" id="txtMilestoneTargets" value="10, 30, 50, 100" />
+            </div>
+            <div class="field">
+              <label for="milestonePickMode">图文/语音对应方式</label>
+              <select id="milestonePickMode">
+                <option value="order" selected>按顺序一一对应各节点</option>
+                <option value="random">随机抽取</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="milestoneFx">触发视觉效果</label>
+            <select id="milestoneFx">
+              <option value="banner_and_shake" selected>图文彩蛋 + 微震</option>
+              <option value="banner_only">仅图文彩蛋</option>
+              <option value="shake_only">仅微震</option>
+              <option value="audio_only">仅播放语音</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>彩蛋图片池（表情包 / Q版 / 立绘） <span class="val" id="milestoneImageLabel">未导入</span></label>
+            <div class="drop-zone" id="dropMilestoneImages">
+              <div class="btn-group">
+                <label class="file-btn btn-sm">
+                  ＋ 选择彩蛋图（可多选）
+                  <input type="file" id="inputMilestoneImages" accept="image/*" multiple />
+                </label>
+                <button type="button" id="btnClearMilestoneImages" class="btn-sm">清空彩蛋图</button>
+              </div>
+              <div class="drop-hint">拖入图片或文件夹（自动启用彩蛋）；点击缩略图锁定预览该图，拖拽排序</div>
+              <div id="milestoneImageList" class="asset-list"></div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="txtMilestoneTpl">彩蛋文案（支持 {count}，多行按顺序对应各节点）</label>
+            <textarea id="txtMilestoneTpl" rows="2" placeholder="留空则不显示文字；支持 {count} 占位符；每行一条可对应多个节点">🔥 突破 {count}！</textarea>
+          </div>
+
+          <div class="field">
+            <label>里程碑高光语音 <span class="val" id="milestoneAudioLabel">未设置</span></label>
+            <div class="drop-zone" id="dropMilestoneAudio">
+              <div class="btn-group">
+                <label class="file-btn btn-sm">
+                  ＋ 选择高光语音
+                  <input type="file" id="inputMilestoneAudio" accept="audio/*" multiple />
+                </label>
+                <button type="button" id="btnClearMilestoneAudio" class="btn-sm">清空</button>
+              </div>
+              <div class="drop-hint">拖入多条高光语音（导入后自动启用；未导入时可用庆祝音效）</div>
+              <div id="milestoneAudioList" class="asset-list"></div>
+            </div>
+          </div>
+          <div class="field">
+            <label>高光音量 <span class="val" id="valMilestoneVol">115%</span></label>
+            <input type="range" id="rngMilestoneVol" min="0" max="150" step="5" value="115" />
+          </div>
+
+          <hr style="border:none;border-top:1px solid var(--border);margin:2px 0;" />
+
+          <div class="field-row">
+            <div class="field">
+              <label for="milestoneLayer">画面层级</label>
+              <select id="milestoneLayer">
+                <option value="top" selected>最顶层覆盖圆环</option>
+                <option value="behind_ring">圆环后方背景层</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="milestoneLayout">图文排版</label>
+              <select id="milestoneLayout">
+                <option value="img_top" selected>图上字下</option>
+                <option value="text_top">字上图下</option>
+                <option value="overlay">字压图上</option>
+                <option value="image_only">仅显示图片</option>
+                <option value="text_only">仅显示文字</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="milestonePosPreset">出现位置预设</label>
+              <select id="milestonePosPreset">
+                <option value="ring_top" selected>圆环上方</option>
+                <option value="center">圆环正中</option>
+                <option value="bottom">画面底部</option>
+                <option value="top_left">左上角</option>
+                <option value="top_right">右上角</option>
+                <option value="bottom_left">左下角</option>
+                <option value="bottom_right">右下角</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="milestoneImgShape">图片裁切形状</label>
+              <select id="milestoneImgShape">
+                <option value="none" selected>原图透明</option>
+                <option value="rounded">圆角矩形</option>
+                <option value="circle">圆形裁切</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>X 位置微调 <span class="val" id="valMilestoneOffsetX">0 px</span></label>
+              <input type="range" id="rngMilestoneOffsetX" min="-540" max="540" step="5" value="0" />
+            </div>
+            <div class="field">
+              <label>Y 位置微调 <span class="val" id="valMilestoneOffsetY">0 px</span></label>
+              <input type="range" id="rngMilestoneOffsetY" min="-960" max="960" step="5" value="0" />
+            </div>
+          </div>
+
+          <hr style="border:none;border-top:1px solid var(--border);margin:2px 0;" />
+
+          <div class="field-row">
+            <div class="field">
+              <label for="numMilestoneImgSize">图片大小 <span class="val" id="valMilestoneImgSize">300 px</span></label>
+              <div class="range-num-row">
+                <input type="range" id="rngMilestoneImgSize" min="80" max="2400" step="10" value="300" />
+                <input type="number" id="numMilestoneImgSize" min="20" max="8000" step="10" value="300" title="可自由输入任意数字，最高 8000px" />
+              </div>
+            </div>
+            <div class="field">
+              <label>图片旋转 <span class="val" id="valMilestoneImgRot">0°</span></label>
+              <input type="range" id="rngMilestoneImgRot" min="-30" max="30" step="1" value="0" />
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>文字大小 <span class="val" id="valMilestoneTextSize">44 px</span></label>
+              <input type="range" id="rngMilestoneTextSize" min="20" max="110" step="2" value="44" />
+            </div>
+            <div class="field">
+              <label>描边粗细 <span class="val" id="valMilestoneStrokeWidth">0 px</span></label>
+              <input type="range" id="rngMilestoneStrokeWidth" min="0" max="14" step="1" value="0" />
+            </div>
+          </div>
+          <div class="field-row-3">
+            <div class="field">
+              <label for="colorMilestoneText">文字色</label>
+              <input type="color" id="colorMilestoneText" value="#ffffff" style="width:100%;" />
+            </div>
+            <div class="field">
+              <label for="colorMilestoneStroke">描边色</label>
+              <input type="color" id="colorMilestoneStroke" value="#111827" style="width:100%;" />
+            </div>
+            <div class="field">
+              <label for="colorMilestonePlate">底板色</label>
+              <input type="color" id="colorMilestonePlate" value="#e60012" style="width:100%;" />
+            </div>
+          </div>
+          <div class="field-row" style="align-items:center;">
+            <label class="check-row"><input type="checkbox" id="chkMilestoneShowPlate" checked /> 显示文字胶囊底板</label>
+            <div class="field">
+              <label>底板不透明度 <span class="val" id="valMilestonePlateOpacity">92%</span></label>
+              <input type="range" id="rngMilestonePlateOpacity" min="5" max="100" step="5" value="92" />
+            </div>
+          </div>
+
+          <hr style="border:none;border-top:1px solid var(--border);margin:2px 0;" />
+
+          <div class="field-row">
+            <div class="field">
+              <label for="milestoneDurationMode">存在时长模式</label>
+              <select id="milestoneDurationMode">
+                <option value="fixed" selected>手动设定秒数</option>
+                <option value="match_audio">跟随当次语音时长</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>存在时间 <span class="val" id="valMilestoneDuration">1.8 s</span></label>
+              <input type="range" id="rngMilestoneDuration" min="0.3" max="8.0" step="0.1" value="1.8" />
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="milestoneAlphaCurve">透明度变化曲线</label>
+              <select id="milestoneAlphaCurve">
+                <option value="fade_in_out" selected>平滑淡入淡出</option>
+                <option value="instant_fade_out">瞬现慢淡出</option>
+                <option value="pulse">呼吸闪烁</option>
+                <option value="constant">恒定不淡</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>最大不透明度 <span class="val" id="valMilestoneOpacity">100%</span></label>
+              <input type="range" id="rngMilestoneOpacity" min="5" max="100" step="5" value="100" />
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>淡入时长 <span class="val" id="valMilestoneFadeIn">0.25 s</span></label>
+              <input type="range" id="rngMilestoneFadeIn" min="0" max="2.0" step="0.05" value="0.25" />
+            </div>
+            <div class="field">
+              <label>淡出时长 <span class="val" id="valMilestoneFadeOut">0.45 s</span></label>
+              <input type="range" id="rngMilestoneFadeOut" min="0" max="3.0" step="0.05" value="0.45" />
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="milestoneAnim">入场/退场动效</label>
+              <select id="milestoneAnim">
+                <option value="pop" selected>Q弹弹出</option>
+                <option value="fade">纯淡入淡出</option>
+                <option value="slide_up">底部上滑</option>
+                <option value="slide_down">顶部下滑</option>
+                <option value="slide_left">右侧滑入</option>
+                <option value="slide_right">左侧滑入</option>
+                <option value="slam">放大砸屏</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="milestoneIdleMotion">停留微动</label>
+              <select id="milestoneIdleMotion">
+                <option value="none" selected>静止</option>
+                <option value="float">上下轻漂</option>
+                <option value="shake">慌乱抖动</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Collision Audio Settings [assets] (classic-only) -->
+      <details class="section" data-mode="classic" data-tab="assets">
+        <summary>碰撞音频设置（撞环 / 撞球）</summary>
+        <div class="section-body">
+          <div class="field">
+            <label for="collisionAudioMode">碰撞触发模式</label>
+            <select id="collisionAudioMode">
+              <option value="wall_and_ball" selected>撞环 + 撞球（高频大合唱）</option>
+              <option value="wall_only">仅撞环发声（适度激爽）</option>
+              <option value="mute">关闭碰撞音频</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>碰撞冷却 <span class="val" id="valCooldown">35 ms</span></label>
+              <input type="range" id="rngCooldown" min="0" max="300" step="5" value="35" />
+            </div>
+            <div class="field">
+              <label>碰撞音量 <span class="val" id="valCollisionVol">90%</span></label>
+              <input type="range" id="rngCollisionVol" min="0" max="150" step="5" value="90" />
+            </div>
+          </div>
+          <div class="field">
+            <label>碰撞最大同时发声数 <span class="val" id="valPolyphony">24</span></label>
+            <input type="range" id="rngPolyphony" min="1" max="64" step="1" value="24" />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="audioPickMode">选取模式</label>
+              <select id="audioPickMode">
+                <option value="random_no_repeat" selected>随机（避免连续重复）</option>
+                <option value="random">纯随机</option>
+                <option value="cycle">顺序循环</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="audioMaxDur">单次最长播放</label>
+              <select id="audioMaxDur">
+                <option value="0" selected>完整播放</option>
+                <option value="0.6">0.6 秒</option>
+                <option value="1">1.0 秒</option>
+                <option value="1.5">1.5 秒</option>
+              </select>
+            </div>
+          </div>
+          <label class="check-row"><input type="checkbox" id="chkPitchJitter" /> 碰撞轻微随机变调</label>
+        </div>
+      </details>
+
+      <!-- Escape Audio Settings [assets] (classic-only) -->
+      <details class="section" data-mode="classic" data-tab="assets">
+        <summary>逃离音频设置（穿过缺口瞬间）</summary>
+        <div class="section-body">
+          <div class="field-row" style="align-items:center;">
+            <label class="check-row"><input type="checkbox" id="chkEscapeAudioEnabled" checked /> 启用逃离音频</label>
+            <label class="check-row"><input type="checkbox" id="chkEscapePitchJitter" /> 轻微随机变调</label>
+          </div>
+          <div class="field">
+            <label for="escapeFallbackMode">未导入逃离音频时</label>
+            <select id="escapeFallbackMode">
+              <option value="synth" selected>使用内置逃离提示音</option>
+              <option value="collision">复用碰撞音频池</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>逃离冷却 <span class="val" id="valEscapeCooldown">20 ms</span></label>
+              <input type="range" id="rngEscapeCooldown" min="0" max="300" step="5" value="20" />
+            </div>
+            <div class="field">
+              <label>逃离音量 <span class="val" id="valEscapeVol">100%</span></label>
+              <input type="range" id="rngEscapeVol" min="0" max="150" step="5" value="100" />
+            </div>
+          </div>
+          <div class="field">
+            <label>逃离最大同时发声数 <span class="val" id="valEscapePolyphony">12</span></label>
+            <input type="range" id="rngEscapePolyphony" min="1" max="32" step="1" value="12" />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="escapePickMode">选取模式</label>
+              <select id="escapePickMode">
+                <option value="random_no_repeat" selected>随机（避免连续重复）</option>
+                <option value="random">纯随机</option>
+                <option value="cycle">顺序循环</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="escapeMaxDur">单次最长播放</label>
+              <select id="escapeMaxDur">
+                <option value="0" selected>完整播放</option>
+                <option value="0.6">0.6 秒</option>
+                <option value="1">1.0 秒</option>
+                <option value="1.5">1.5 秒</option>
+                <option value="2">2.0 秒</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Global Audio Settings [assets / arena_audio] -->
+      <details class="section" data-mode="both" data-tab="assets" data-arena-tab="arena_audio">
+        <summary>全局混音与防爆音</summary>
+        <div class="section-body">
+          <div class="field">
+            <label>主音量 <span class="val" id="valVolume">90%</span></label>
+            <input type="range" id="rngVolume" min="0" max="100" step="1" value="90" />
+          </div>
+          <div class="field">
+            <label for="audioOverflowMode">满音轨溢出策略（碰撞与逃离独立计满）</label>
+            <select id="audioOverflowMode">
+              <option value="drop_new" selected>保完整（已播语音完整播完，满载时跳过新触发）</option>
+              <option value="steal_oldest">抢占最早音轨（满载时淡出同通道最早一条）</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <label class="check-row"><input type="checkbox" id="chkAutoTrim" checked /> 自动裁剪开头静音</label>
+            <label class="check-row"><input type="checkbox" id="chkAutoNorm" checked /> 自动音量归一化</label>
+          </div>
+          <label class="check-row"><input type="checkbox" id="chkLimiter" checked /> 防爆音软限幅</label>
+        </div>
+      </details>
+

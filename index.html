@@ -3294,6 +3294,15 @@
               <input type="range" id="rngHitboxScale" min="0.35" max="1.80" step="0.05" value="1.00" />
             </div>
           </div>
+          <div class="field">
+            <label for="motionModeQuick">贴图动态（碰撞旋转 / Q弹挤压）</label>
+            <select id="motionModeQuick">
+              <option value="both" selected>旋转 + Q弹挤压（推荐）</option>
+              <option value="squash">仅 Q弹挤压变形（Squash &amp; Stretch）</option>
+              <option value="rotate">随碰撞微幅旋转</option>
+              <option value="upright">保持直立不旋转（原视频风格）</option>
+            </select>
+          </div>
           <label class="check-row">
             <input type="checkbox" id="chkShowHitbox" />
             显示物理碰撞圆辅助线（录制与截图自动隐藏）
@@ -3797,6 +3806,22 @@
         </div>
       </details>
 
+      <!-- Classic Sprite Motion & Collision FX [fx] (classic-only, prominent top card!) -->
+      <details class="section" data-mode="classic" data-tab="fx" open>
+        <summary>贴图动态与碰撞表现</summary>
+        <div class="section-body">
+          <div class="field">
+            <label for="motionMode">贴图动态（碰撞旋转 / Q弹挤压）</label>
+            <select id="motionMode">
+              <option value="both" selected>旋转 + Q弹挤压（推荐）</option>
+              <option value="squash">仅 Q弹挤压变形（Squash &amp; Stretch）</option>
+              <option value="rotate">随碰撞微幅旋转</option>
+              <option value="upright">保持直立不旋转（原视频风格）</option>
+            </select>
+          </div>
+        </div>
+      </details>
+
       <!-- Gameplay Variants & Dynamic Rings [fx] (classic-only!) -->
       <details class="section" data-mode="classic" data-tab="fx" open>
         <summary>玩法变体与动态圆环</summary>
@@ -4128,17 +4153,8 @@
 
       <!-- Behavior & End Rules [fx] (classic-only!) -->
       <details class="section" data-mode="classic" data-tab="fx">
-        <summary>动态表现与结束机制</summary>
+        <summary>结束 / 重置与防穿模机制</summary>
         <div class="section-body">
-          <div class="field">
-            <label for="motionMode">贴图动态</label>
-            <select id="motionMode">
-              <option value="upright" selected>保持直立不旋转（原视频风格）</option>
-              <option value="rotate">随碰撞微幅旋转</option>
-              <option value="squash">Q弹挤压变形（Squash & Stretch）</option>
-              <option value="both">旋转 + Q弹挤压</option>
-            </select>
-          </div>
           <div class="field">
             <label for="endMode">结束 / 重置机制</label>
             <select id="endMode">
@@ -4900,7 +4916,7 @@
         hitboxScale: 1.0,
         showHitbox: false,
         // Behavior & end rules
-        motionMode: "upright",
+        motionMode: "both",
         endMode: "infinite",
         countThreshold: 49,
         timeThreshold: 12.5,
@@ -18665,6 +18681,7 @@
         config.arenaHitboxScale = Number.isFinite(Number(parsed.arenaHitboxScale))
           ? Math.max(0.35, Math.min(1.8, Number(parsed.arenaHitboxScale)))
           : 1.0;
+        config.motionMode = ["upright", "rotate", "squash", "both"].includes(parsed.motionMode) ? parsed.motionMode : "both";
         config.arenaMotionMode = ["upright", "rotate", "squash", "both"].includes(parsed.arenaMotionMode) ? parsed.arenaMotionMode : "both";
         config.arenaFactionTrail = typeof parsed.arenaFactionTrail === "boolean" ? parsed.arenaFactionTrail : true;
         config.arenaSkillsEnabled = typeof parsed.arenaSkillsEnabled === "boolean" ? parsed.arenaSkillsEnabled : true;
@@ -21435,12 +21452,21 @@
         });
 
         // Behavior & end rules
-        el("motionMode").addEventListener("change", (e) => {
-          config.motionMode = e.target.value;
+        const onClassicMotionModeChange = (val) => {
+          config.motionMode = ["upright", "rotate", "squash", "both"].includes(val) ? val : "both";
+          if (el("motionMode")) el("motionMode").value = config.motionMode;
+          if (el("motionModeQuick")) el("motionModeQuick").value = config.motionMode;
           if (config.motionMode === "upright" || config.motionMode === "squash") {
-            balls.forEach((b) => { b.angle = 0; b.angVel = 0; });
+            balls.forEach((b) => { b.angle = 0; b.prevAngle = 0; b.angVel = 0; });
           }
-        });
+          if (config.motionMode === "upright" || config.motionMode === "rotate") {
+            balls.forEach((b) => { b.squashAmt = 0; b.prevSquashAmt = 0; b.squashVel = 0; });
+          }
+          if (typeof scheduleSaveConfig === "function") scheduleSaveConfig();
+          if (!running && typeof render === "function") render(1);
+        };
+        el("motionMode").addEventListener("change", (e) => onClassicMotionModeChange(e.target.value));
+        if (el("motionModeQuick")) el("motionModeQuick").addEventListener("change", (e) => onClassicMotionModeChange(e.target.value));
         el("endMode").addEventListener("change", (e) => { config.endMode = e.target.value; markRhythmCustom(); });
         el("countThreshold").addEventListener("change", (e) => { config.countThreshold = Math.max(5, Math.min(300, Number(e.target.value) || 49)); markRhythmCustom(); });
         el("timeThreshold").addEventListener("change", (e) => { config.timeThreshold = Math.max(3, Number(e.target.value) || 12.5); markRhythmCustom(); });
@@ -21926,6 +21952,7 @@
         el("valRingGlowSize").textContent = `${(config.ringGlowSize / DEFAULT_CONFIG.ringGlowSize).toFixed(2)}× (${Math.round(config.ringGlowSize)}px)`;
 
         el("motionMode").value = config.motionMode;
+        if (el("motionModeQuick")) el("motionModeQuick").value = config.motionMode;
         el("endMode").value = config.endMode;
         el("countThreshold").value = config.countThreshold;
         el("timeThreshold").value = config.timeThreshold;

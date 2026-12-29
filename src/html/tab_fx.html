@@ -1,0 +1,466 @@
+      <!-- Classic Sprite Motion & Collision FX [fx] (classic-only, prominent top card!) -->
+      <details class="section" data-mode="classic" data-tab="fx" open>
+        <summary>贴图动态与碰撞表现</summary>
+        <div class="section-body">
+          <div class="field">
+            <label for="motionMode">贴图动态（碰撞旋转 / Q弹挤压）</label>
+            <select id="motionMode">
+              <option value="both" selected>旋转 + Q弹挤压（推荐）</option>
+              <option value="squash">仅 Q弹挤压变形（Squash &amp; Stretch）</option>
+              <option value="rotate">随碰撞微幅旋转</option>
+              <option value="upright">保持直立不旋转（原视频风格）</option>
+            </select>
+          </div>
+        </div>
+      </details>
+
+      <!-- Gameplay Variants & Dynamic Rings [fx] (classic-only!) -->
+      <details class="section" data-mode="classic" data-tab="fx" open>
+        <summary>玩法变体与动态圆环</summary>
+        <div class="section-body">
+          <div class="field">
+            <label for="gameplayPreset">爆款玩法快捷预设</label>
+            <select id="gameplayPreset">
+              <option value="classic_single" selected>经典单环 · 标准原片规则</option>
+              <option value="double_rings">双层同心环 · 正反交错突围</option>
+              <option value="triple_rings">三层套娃圆环 · 层层突围</option>
+              <option value="double_rings_frenzy">双层分裂狂欢 · 每破一层都增殖</option>
+              <option value="shrinking_trap">越逃越难 · 每次逃离加速+反转+缩口</option>
+              <option value="dual_gap_shrink">双缺口微缩风暴 · 全场微缩防堵死</option>
+              <option value="custom">自定义玩法组合</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="ringLayerCount">同心圆环层数（1–30 圈）</label>
+              <input type="number" id="ringLayerCount" min="1" max="30" step="1" value="1" />
+            </div>
+            <div class="field">
+              <label for="ringGapCount">每环缺口数量</label>
+              <select id="ringGapCount">
+                <option value="1" selected>1 个缺口</option>
+                <option value="2">2 个对称缺口</option>
+                <option value="3">3 个对称缺口</option>
+                <option value="4">4 个对称缺口</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="ringLayoutMode">多层圆环排布方式</label>
+            <select id="ringLayoutMode">
+              <option value="expand" selected>向外逐层扩展（固定层间距 · 绝配相对镜头）</option>
+              <option value="subdivide">画幅内向里等分（最外环半径固定）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="numRingLayerGap">层间距（外扩模式） <span class="val" id="valRingLayerGap">160 px</span></label>
+            <div class="range-num-row">
+              <input type="range" id="rngRingLayerGap" min="60" max="400" step="5" value="160" />
+              <input type="number" id="numRingLayerGap" min="40" max="1000" step="5" value="160" title="可自由输入层间距（40–1000 px）" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="numGapAngleQuick">圆环缺口角度大小（同步物理区） <span class="val" id="valGapAngleQuick">62°</span></label>
+            <div class="range-num-row">
+              <input type="range" id="rngGapAngleQuick" min="15" max="160" step="1" value="62" />
+              <input type="number" id="numGapAngleQuick" min="10" max="180" step="1" value="62" title="可自由输入缺口角度（10–180°）" />
+            </div>
+          </div>
+          <div id="ringCorridorHint" class="sub-note" style="display:none;padding:6px 9px;font-size:11px;"></div>
+          <div class="field-row">
+            <div class="field">
+              <label for="multiRingSpawnRule">多层增殖规则</label>
+              <select id="multiRingSpawnRule">
+                <option value="outer_only" selected>逃出最外层才增殖</option>
+                <option value="every_layer">每突破一层都增殖</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>层间错位角 <span class="val" id="valLayerPhase">120°</span></label>
+              <input type="range" id="rngLayerPhase" min="0" max="180" step="10" value="120" />
+            </div>
+          </div>
+          <div class="field-row" style="align-items:center;">
+            <label class="check-row"><input type="checkbox" id="chkLayerAltDir" checked /> 相邻圆环反向旋转</label>
+            <div class="field">
+              <label>外层转速倍率 <span class="val" id="valLayerSpeedMul">0.85×</span></label>
+              <input type="range" id="rngLayerSpeedMul" min="0.50" max="1.60" step="0.05" value="0.85" />
+            </div>
+          </div>
+
+          <hr style="border:none;border-top:1px solid var(--border);margin:2px 0;" />
+
+          <div class="field-row">
+            <div class="field">
+              <label>每次逃离转速变化 <span class="val" id="valDynSpeedStep">0°/s</span></label>
+              <input type="range" id="rngDynSpeedStep" min="-30" max="40" step="2" value="0" />
+            </div>
+            <div class="field">
+              <label>每次逃离缺口变化 <span class="val" id="valDynGapStep">0°</span></label>
+              <input type="range" id="rngDynGapStep" min="-6" max="6" step="0.5" value="0" />
+            </div>
+          </div>
+          <div class="field-row" style="align-items:center;">
+            <div class="field">
+              <label>每次逃离圆环缩放 <span class="val" id="valDynRadiusStep">0 px</span></label>
+              <input type="range" id="rngDynRadiusStep" min="-8" max="4" step="1" value="0" />
+            </div>
+            <label class="check-row"><input type="checkbox" id="chkDynReverse" /> 每次逃离反转转向</label>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="ballSizeMode">球体大小变体</label>
+              <select id="ballSizeMode">
+                <option value="fixed" selected>固定统一大小</option>
+                <option value="shrink_new">新球逐代微缩</option>
+                <option value="shrink_all">每次逃离全场微缩</option>
+                <option value="random_range">随机大小混搭</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>微缩比例 <span class="val" id="valBallShrink">0.0%</span></label>
+              <input type="range" id="rngBallShrink" min="0" max="8" step="0.5" value="0" />
+            </div>
+          </div>
+          <div class="sub-note" style="padding:6px 9px;font-size:11px;">
+            提示：保持默认「1 圈 / 1 缺口 / 变化量为 0」时，全部 Seed 轨迹与历史版本完全一致。多层同心环现支持真实双向高弹性碰撞（可从内环缺口掉回内层）。
+          </div>
+        </div>
+      </details>
+
+      <!-- Relative-Motion Director Camera [fx / arena_fx] (shared!) -->
+      <details class="section" data-mode="both" data-tab="fx" data-arena-tab="arena_fx" open>
+        <summary>相对运动摄像头（智能导播与全屏观战）</summary>
+        <div class="section-body">
+          <div class="field-row" style="align-items:center;justify-content:space-between;">
+            <label class="check-row" style="flex:1;white-space:nowrap;">
+              <input type="checkbox" id="chkCameraEnabled" />
+              启用智能导播摄像头
+            </label>
+            <button type="button" id="btnCameraFullscreen2" class="btn-sm btn-soft" style="flex:none;" title="进入全屏互动观战 (F)">⛶ 全屏观战</button>
+          </div>
+          <div class="field">
+            <label for="cameraPreset">一键懒人运镜预设</label>
+            <select id="cameraPreset">
+              <option value="relay_smooth" selected>推荐 · 丝滑接力导播（死锁不乱切，通关后接力）</option>
+              <option value="cinema_leader">争冠领跑 · 电影弧线导播（防抖超车 + 拉远弧线）</option>
+              <option value="smash_arena">大乱斗群像 · 自动呼吸全景（重心渐变 + 缩放）</option>
+              <option value="ob_cruise">赛事 OB · 从容慢巡场（定时摇镜轮流特写）</option>
+              <option value="lock_first">经典死锁 1 号球（0 延迟纯相对运动）</option>
+              <option value="custom">自定义精细微调</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="cameraTarget">导播镜头样式</label>
+              <select id="cameraTarget">
+                <option value="relay" selected>接力主角（不乱切）</option>
+                <option value="leader">防抖领跑导播</option>
+                <option value="centroid">大乱斗群像全景</option>
+                <option value="ob_tour">赛事 OB 慢巡场</option>
+                <option value="first">死锁单球</option>
+              </select>
+            </div>
+            <div class="field classic-only">
+              <label for="cameraAllEscaped">全员飞出后收尾</label>
+              <select id="cameraAllEscaped">
+                <option value="follow_last" selected>目送最后一颗飞远</option>
+                <option value="return_center">丝滑拉回圆环中心</option>
+              </select>
+            </div>
+          </div>
+          <div class="field classic-only" id="cameraOnEscapeRow">
+            <label for="cameraOnEscape">「死锁单球」飞出最外环后</label>
+            <select id="cameraOnEscape">
+              <option value="keep_following" selected>继续死锁追 1 号球</option>
+              <option value="switch_inside">丝滑切回环内下一个球</option>
+              <option value="return_ring">丝滑回到圆环中心</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="numCameraZoom">基础视野缩放 <span class="val" id="valCameraZoom">1.00×</span></label>
+            <div class="range-num-row">
+              <input type="range" id="rngCameraZoom" min="0.25" max="3.00" step="0.05" value="1.00" />
+              <input type="number" id="numCameraZoom" min="0.15" max="6.00" step="0.05" value="1.00" title="越小视野越广，越大特写越近（0.15–6.00×）" />
+            </div>
+          </div>
+
+          <details class="sub-details" open>
+            <summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--text-muted);padding:2px 0;">运镜手感与观战交互微调</summary>
+            <div style="display:flex;flex-direction:column;gap:9px;margin-top:8px;">
+              <div class="field-row">
+                <div class="field">
+                  <label>换球移镜时长 <span class="val" id="valCameraSwitchSec">0.65 s</span></label>
+                  <input type="range" id="rngCameraSwitchSec" min="0.10" max="2.00" step="0.05" value="0.65" />
+                </div>
+                <div class="field">
+                  <label>电影拉远弧度 <span class="val" id="valCameraSwitchArc">12%</span></label>
+                  <input type="range" id="rngCameraSwitchArc" min="0" max="45" step="1" value="12" />
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label>平时跟拍减震 <span class="val" id="valCameraSmooth">0%（锁死）</span></label>
+                  <input type="range" id="rngCameraSmooth" min="0" max="95" step="5" value="0" />
+                </div>
+                <div class="field">
+                  <label>导播最短驻留 <span class="val" id="valCameraHoldSec">2.4 s</span></label>
+                  <input type="range" id="rngCameraHoldSec" min="0.5" max="10.0" step="0.1" value="2.4" />
+                </div>
+              </div>
+              <label class="check-row"><input type="checkbox" id="chkCameraAutoZoom" checked /> 群像全景模式随球群散布自动呼吸缩放</label>
+              <div class="field-row">
+                <div class="field">
+                  <label for="cameraReticleMode">被追球呼吸锁定圈</label>
+                  <select id="cameraReticleMode">
+                    <option value="preview_only" selected>仅预览显示（录制/截图自动隐藏）</option>
+                    <option value="always">录制与截图也保留</option>
+                    <option value="off">彻底关闭</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="cameraWheelMode">画布滚轮行为</label>
+                  <select id="cameraWheelMode">
+                    <option value="zoom" selected>滚轮丝滑缩放视野</option>
+                    <option value="switch_ball">滚轮切换上一只/下一只球</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field-row" style="align-items:center;">
+                <label class="check-row"><input type="checkbox" id="chkCameraWorldBg" checked /> 背景图随镜头移动</label>
+                <label class="check-row"><input type="checkbox" id="chkCameraGrid" checked /> 纯色模式显示世界网格</label>
+              </div>
+            </div>
+          </details>
+
+          <div class="sub-note" style="padding:6px 9px;font-size:11px;">
+            观战提示：画布支持<strong>左键点球丝滑锁定</strong>、<strong>拖拽自由平移视角</strong>（双击空白恢复跟拍）、<strong>滚轮缩放/切球</strong>及 <code>← / →</code> 键切球；点击<strong>全屏观战</strong>后移至屏幕底部自动呼出视频式进度与导播条。
+          </div>
+        </div>
+      </details>
+
+      <!-- Ring Visual FX, Trails & Particles [fx / arena_fx] (ring controls hidden in arena!) -->
+      <details class="section" data-mode="both" data-tab="fx" data-arena-tab="arena_fx" open>
+        <summary><span class="classic-only">圆环视觉、</span>拖尾与微粒特效</summary>
+        <div class="section-body">
+          <div class="classic-only" style="display:flex;flex-direction:column;gap:9px;">
+          <div class="field">
+            <label>圆环大小（半径） <span class="val" id="valRingRadius">1.00× (383px)</span></label>
+            <input type="range" id="rngRingRadius" min="80" max="490" step="1" value="383" />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="ringStyle">圆环描边样式</label>
+              <select id="ringStyle">
+                <option value="solid" selected>纯色描边（经典）</option>
+                <option value="gradient">双色渐变描边</option>
+                <option value="rainbow">彩虹流光描边</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="colorRing2">渐变第二色</label>
+              <input type="color" id="colorRing2" value="#ff4d79" style="width:100%;" />
+            </div>
+          </div>
+          <div class="field-row" style="align-items:center;">
+            <label class="check-row"><input type="checkbox" id="chkRingEscapeFx" checked /> 逃离Q弹脉冲闪光</label>
+            <label class="check-row"><input type="checkbox" id="chkRingGlow" /> 霓虹外发光</label>
+          </div>
+          <div class="field">
+            <label>外发光强度 <span class="val" id="valRingGlowSize">1.00× (18px)</span></label>
+            <input type="range" id="rngRingGlowSize" min="6" max="36" step="2" value="18" />
+          </div>
+          <hr style="border:none;border-top:1px solid var(--border);margin:2px 0;" />
+          </div>
+
+          <div class="field-row" style="align-items:center;">
+            <label class="check-row"><input type="checkbox" id="chkTrail" /> 启用移动拖尾</label>
+            <div class="field" style="flex-direction:row;align-items:center;justify-content:flex-end;gap:6px;">
+              <label for="colorTrail" style="font-size:11.5px;">拖尾颜色</label>
+              <input type="color" id="colorTrail" value="#3b82f6" style="width:42px;height:26px;" />
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="trailPreset">拖尾样式预设</label>
+              <select id="trailPreset">
+                <option value="flat_match" selected>扁平纯色带（随球同色）</option>
+                <option value="soft_glow">柔光晕染（经典）</option>
+                <option value="solid_ribbon">渐变丝带轨迹</option>
+                <option value="rainbow">彩虹流光</option>
+                <option value="ghost">角色残影</option>
+                <option value="sparkle_dots">星尘光点</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>拖尾长度 <span class="val" id="valTrailLen">10</span></label>
+              <input type="range" id="rngTrailLen" min="4" max="28" step="1" value="10" />
+            </div>
+          </div>
+
+          <hr style="border:none;border-top:1px solid var(--border);margin:2px 0;" />
+
+          <div class="field-row" style="align-items:center;">
+            <label class="check-row"><input type="checkbox" id="chkStars" checked /> 逃离微粒与波纹</label>
+            <div class="field" style="flex-direction:row;align-items:center;justify-content:flex-end;gap:6px;">
+              <label for="colorParticle" style="font-size:11.5px;">微粒颜色</label>
+              <input type="color" id="colorParticle" value="#3b82f6" style="width:42px;height:26px;" />
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="particlePreset">微粒形状预设</label>
+              <select id="particlePreset">
+                <option value="flat_geo" selected>扁平几何（圆点/方块 · 随球同色）</option>
+                <option value="star4">星光闪烁（八芒星）</option>
+                <option value="star5">五角星</option>
+                <option value="heart">爱心 ♥</option>
+                <option value="circle">柔光气泡</option>
+                <option value="confetti">彩色纸屑</option>
+                <option value="petal">樱花花瓣</option>
+                <option value="custom">自定义导入微粒图</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>逃离微粒数 <span class="val" id="valParticleCount">8</span></label>
+              <input type="range" id="rngParticleCount" min="3" max="24" step="1" value="8" />
+            </div>
+          </div>
+          <div class="field">
+            <label>自定义微粒图片 <span class="val" id="particleSpriteLabel">未导入</span></label>
+            <div class="drop-zone" id="dropParticleSprites">
+              <div class="btn-group">
+                <label class="file-btn btn-sm">
+                  ＋ 选择微粒图（可多选）
+                  <input type="file" id="inputParticleSprites" accept="image/*" multiple />
+                </label>
+                <button type="button" id="btnClearParticleSprites" class="btn-sm">清空微粒图</button>
+              </div>
+              <div class="drop-hint">可直接拖入微粒图片或文件夹（自动切换为自定义微粒）</div>
+              <div id="particleSpriteList" class="asset-list"></div>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Behavior & End Rules [fx] (classic-only!) -->
+      <details class="section" data-mode="classic" data-tab="fx">
+        <summary>结束 / 重置与防穿模机制</summary>
+        <div class="section-body">
+          <div class="field">
+            <label for="endMode">结束 / 重置机制</label>
+            <select id="endMode">
+              <option value="infinite" selected>一直增殖（手动停止 / 安全上限）</option>
+              <option value="reset_count">达到数量上限后自动重置循环</option>
+              <option value="pause_count">达到数量上限后自动暂停</option>
+              <option value="reset_time">达到时长上限后自动重置循环</option>
+              <option value="pause_time">达到时长上限后自动暂停</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="countThreshold">触发数量上限</label>
+              <input type="number" id="countThreshold" min="5" max="300" step="1" value="49" />
+            </div>
+            <div class="field">
+              <label for="timeThreshold">触发时长上限(秒)</label>
+              <input type="number" id="timeThreshold" min="3" max="180" step="0.5" value="12.5" />
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="safetyMax">浏览器防卡死上限</label>
+              <input type="number" id="safetyMax" min="20" max="300" step="5" value="120" />
+            </div>
+            <div class="field">
+              <label for="spawnCount">每次逃离新增数</label>
+              <input type="number" id="spawnCount" min="1" max="6" step="1" value="2" />
+            </div>
+          </div>
+          <label class="check-row">
+            <input type="checkbox" id="chkPauseOnReset" checked />
+            重置后停在第 0 帧（点击开始才运行）
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="chkOuterCollision" checked />
+            逃离后圆环外壁防穿模（防穿环）
+          </label>
+        </div>
+      </details>
+
+      <!-- Physics & Seed [fx] (classic-only; arena has independent seed/physics!) -->
+      <details class="section" data-mode="classic" data-tab="fx">
+        <summary>物理手感与随机种子</summary>
+        <div class="section-body">
+          <div class="field">
+            <label for="physicsFeelPreset">物理手感预设</label>
+            <select id="physicsFeelPreset">
+              <option value="classic_gravity" selected>经典重力弹珠（默认）</option>
+              <option value="zero_g_constant">零重力匀速竞技场（技能/武器球绝配）</option>
+              <option value="low_g_float">月球微重力漂浮</option>
+              <option value="hyper_pinball">狂暴超弹乱斗</option>
+              <option value="ice_billiards">冰面零重力台球（带摩擦阻尼）</option>
+              <option value="custom">自定义物理手感</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="hitboxMode">碰撞箱匹配模式</label>
+              <select id="hitboxMode">
+                <option value="circle" selected>标准圆形（默认）</option>
+                <option value="auto_contour">自动像素轮廓贴合（紧贴透明边缘）</option>
+                <option value="auto_capsule">自动胶囊包围盒</option>
+                <option value="auto_rect">自动矩形包围盒</option>
+              </select>
+            </div>
+            <label class="check-row" style="align-self:end;padding-bottom:6px;"><input type="checkbox" id="chkConstantSpeed" /> 锁定恒定匀速</label>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>恒定移速 <span class="val" id="valConstantSpeed">560</span></label>
+              <input type="range" id="rngConstantSpeed" min="150" max="1500" step="20" value="560" />
+            </div>
+            <div class="field">
+              <label>空气阻尼 <span class="val" id="valLinearDamping">0.00</span></label>
+              <input type="range" id="rngLinearDamping" min="0" max="2.0" step="0.05" value="0" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="seedInput">随机种子（Seed，固定可复现轨迹）</label>
+            <div class="seed-row">
+              <input type="number" id="seedInput" value="82" step="1" />
+              <button type="button" id="btnRandSeed" class="btn-sm">换一个</button>
+              <button type="button" id="btnAutoFindSeed2" class="btn-sm btn-soft" title="针对当前所有参数自动扫描合适种子">🔍 智能匹配</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>重力加速度 <span class="val" id="valGravity">1650</span></label>
+            <input type="range" id="rngGravity" min="0" max="3200" step="50" value="1650" />
+          </div>
+          <div class="field">
+            <label>弹性系数 <span class="val" id="valBounce">0.98</span></label>
+            <input type="range" id="rngBounce" min="0.70" max="1.05" step="0.01" value="0.98" />
+          </div>
+          <div class="field">
+            <label>圆环转速（度/秒，正数顺时针） <span class="val" id="valRingSpeed">135°/s</span></label>
+            <input type="range" id="rngRingSpeed" min="-300" max="300" step="5" value="135" />
+          </div>
+          <div class="field">
+            <label>缺口角度大小 <span class="val" id="valGapAngle">62°</span></label>
+            <input type="range" id="rngGapAngle" min="15" max="160" step="1" value="62" />
+          </div>
+          <div class="field">
+            <label>初始缺口位置（0°=右，-90°=上） <span class="val" id="valInitGap">-45°</span></label>
+            <input type="range" id="rngInitGap" min="-180" max="180" step="5" value="-45" />
+          </div>
+          <div class="field">
+            <label>角色基础半径（基于1080） <span class="val" id="valSpriteSize">1.00× (58px)</span></label>
+            <input type="range" id="rngSpriteSize" min="16" max="140" step="1" value="58" />
+          </div>
+          <div class="field">
+            <label>圆环粗细 <span class="val" id="valRingWidth">1.00× (12px)</span></label>
+            <input type="range" id="rngRingWidth" min="4" max="30" step="1" value="12" />
+          </div>
+        </div>
+      </details>
+
