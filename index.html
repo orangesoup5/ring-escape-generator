@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>旋转缺口圆环逃离生成器 / 赛博斗蛐蛐工坊 v5.2（零依赖离线版）</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ffffff'/%3E%3Cpath d='M48 16 A22 22 0 1 1 32 10' fill='none' stroke='%23111827' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%23ff8fb1' stroke='%23e60012' stroke-width='2'/%3E%3C/svg%3E" />
+  <title>旋转缺口圆环逃离生成器 / 赛博斗蛐蛐工坊 v5.3（零依赖离线版）</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23f8fafc'/%3E%3Cpath d='M48 16 A22 22 0 1 1 32 10' fill='none' stroke='%2318181b' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%23ef4444' stroke='%23ffffff' stroke-width='1.5'/%3E%3C/svg%3E" />
   <style>
     :root {
       --bg: #f4f5f7;
@@ -156,7 +156,7 @@
       border-radius: 12px;
       overflow: hidden;
       border: 1px solid var(--border);
-      background: #ffffff;
+      background: #f8fafc;
       box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
       position: relative;
       touch-action: manipulation;
@@ -181,7 +181,7 @@
       width: 100%;
       height: 100%;
       display: block;
-      background: #ffffff;
+      background: #f8fafc;
     }
 
     .rec-overlay {
@@ -2097,7 +2097,7 @@
       <div class="stage-header">
         <div class="brand">
           <h1 id="appMainTitle">旋转缺口圆环逃离生成器</h1>
-          <p id="appSubTitle">v5.2 · 零外部依赖离线版 · 双模式独立菜单 · 四大流派技能战斗 · AI 技能包导入 · 多维排行榜</p>
+          <p id="appSubTitle">v5.3 · 零外部依赖离线版 · 现代扁平纯色默认皮肤 · 双模式独立菜单 · 四大流派技能战斗</p>
         </div>
         <div id="statusPill" class="status-pill">
           <span class="status-dot"></span>
@@ -2413,7 +2413,7 @@
             </div>
             <div class="field">
               <label for="colorHighlight">高亮颜色</label>
-              <input type="color" id="colorHighlight" value="#e60012" style="width:100%;" />
+              <input type="color" id="colorHighlight" value="#ef4444" style="width:100%;" />
             </div>
           </div>
           <div class="field">
@@ -2424,18 +2424,25 @@
             <input type="checkbox" id="chkCountPopFx" checked />
             计数增加时数字跳动放大高光
           </label>
+          <div class="field">
+            <label>画布默认皮肤快捷切换</label>
+            <div class="btn-group">
+              <button type="button" id="btnSkinFlatModern" class="btn-sm btn-soft">🎨 现代扁平纯色（默认）</button>
+              <button type="button" id="btnSkinClassicGloss" class="btn-sm">🌸 旧版高光粉球</button>
+            </div>
+          </div>
           <div class="color-grid">
             <div class="color-item">
               <label for="colorBg">画布背景</label>
-              <input type="color" id="colorBg" value="#ffffff" />
+              <input type="color" id="colorBg" value="#f8fafc" />
             </div>
             <div class="color-item">
               <label for="colorText">主文字色</label>
-              <input type="color" id="colorText" value="#111111" />
+              <input type="color" id="colorText" value="#18181b" />
             </div>
             <div class="color-item">
               <label for="colorRing">圆环颜色</label>
-              <input type="color" id="colorRing" value="#111111" />
+              <input type="color" id="colorRing" value="#18181b" />
             </div>
           </div>
           <div class="field">
@@ -3212,7 +3219,7 @@
         <summary>角色贴图与视觉比例</summary>
         <div class="section-body">
           <div class="field">
-            <label>角色贴图 <span class="val" id="spriteCountLabel">默认粉白圆球</span></label>
+            <label>角色贴图 <span class="val" id="spriteCountLabel">默认扁平多色球</span></label>
             <div class="drop-zone" id="dropSprites">
               <div class="btn-group">
                 <label class="file-btn btn-sm">
@@ -3224,6 +3231,28 @@
               <div class="drop-hint">可直接拖入图片/文件夹；左上角 <code>✓</code> 临时停用，按住标签拖拽可排序</div>
               <div id="spriteList" class="asset-list"></div>
             </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="defaultBallSkin">默认小球皮肤（未导入贴图时）</label>
+              <select id="defaultBallSkin">
+                <option value="flat_palette" selected>现代扁平 · 鲜明多色（默认）</option>
+                <option value="flat_single">现代扁平 · 统一单色</option>
+                <option value="classic_gloss">旧版 · 高光渐变粉球</option>
+              </select>
+            </div>
+            <div class="field" id="defaultBallBorderWrap">
+              <label for="defaultBallBorder">纯色球描边</label>
+              <select id="defaultBallBorder">
+                <option value="white" selected>极细白边（默认）</option>
+                <option value="none">无描边</option>
+                <option value="dark">深色细边</option>
+              </select>
+            </div>
+          </div>
+          <div class="field" id="defaultBallColorWrap" style="display:none;">
+            <label for="colorDefaultBall">统一单色球颜色</label>
+            <input type="color" id="colorDefaultBall" value="#3b82f6" style="width:100%;" />
           </div>
           <div class="field-row">
             <div class="field">
@@ -4028,17 +4057,18 @@
           </div>
 
           <div class="field-row" style="align-items:center;">
-            <label class="check-row"><input type="checkbox" id="chkTrail" checked /> 启用移动拖尾</label>
+            <label class="check-row"><input type="checkbox" id="chkTrail" /> 启用移动拖尾</label>
             <div class="field" style="flex-direction:row;align-items:center;justify-content:flex-end;gap:6px;">
               <label for="colorTrail" style="font-size:11.5px;">拖尾颜色</label>
-              <input type="color" id="colorTrail" value="#ffa5c2" style="width:42px;height:26px;" />
+              <input type="color" id="colorTrail" value="#3b82f6" style="width:42px;height:26px;" />
             </div>
           </div>
           <div class="field-row">
             <div class="field">
               <label for="trailPreset">拖尾样式预设</label>
               <select id="trailPreset">
-                <option value="soft_glow" selected>柔光晕染（经典）</option>
+                <option value="flat_match" selected>扁平纯色带（随球同色）</option>
+                <option value="soft_glow">柔光晕染（经典）</option>
                 <option value="solid_ribbon">渐变丝带轨迹</option>
                 <option value="rainbow">彩虹流光</option>
                 <option value="ghost">角色残影</option>
@@ -4057,14 +4087,15 @@
             <label class="check-row"><input type="checkbox" id="chkStars" checked /> 逃离微粒与波纹</label>
             <div class="field" style="flex-direction:row;align-items:center;justify-content:flex-end;gap:6px;">
               <label for="colorParticle" style="font-size:11.5px;">微粒颜色</label>
-              <input type="color" id="colorParticle" value="#ff9bb8" style="width:42px;height:26px;" />
+              <input type="color" id="colorParticle" value="#3b82f6" style="width:42px;height:26px;" />
             </div>
           </div>
           <div class="field-row">
             <div class="field">
               <label for="particlePreset">微粒形状预设</label>
               <select id="particlePreset">
-                <option value="star4" selected>星光闪烁（八芒星）</option>
+                <option value="flat_geo" selected>扁平几何（圆点/方块 · 随球同色）</option>
+                <option value="star4">星光闪烁（八芒星）</option>
                 <option value="star5">五角星</option>
                 <option value="heart">爱心 ♥</option>
                 <option value="circle">柔光气泡</option>
@@ -4787,6 +4818,55 @@
         },
       };
 
+      // Modern flat solid palette & visual skin presets (classic mode default skin)
+      const FLAT_BALL_PALETTE = [
+        "#ef4444",
+        "#3b82f6",
+        "#f59e0b",
+        "#10b981",
+        "#8b5cf6",
+        "#06b6d4",
+        "#f97316",
+        "#ec4899",
+      ];
+
+      const VISUAL_SKIN_PRESETS = {
+        flat_modern: {
+          defaultBallSkin: "flat_palette",
+          defaultBallBorder: "white",
+          defaultBallColor: "#3b82f6",
+          bgColor: "#f8fafc",
+          textColor: "#18181b",
+          ringColor: "#18181b",
+          highlightColor: "#ef4444",
+          ringStyle: "solid",
+          ringGlow: false,
+          trail: false,
+          trailPreset: "flat_match",
+          trailColor: "#3b82f6",
+          stars: true,
+          particlePreset: "flat_geo",
+          particleColor: "#3b82f6",
+        },
+        classic_gloss: {
+          defaultBallSkin: "classic_gloss",
+          defaultBallBorder: "white",
+          defaultBallColor: "#ff8fb1",
+          bgColor: "#ffffff",
+          textColor: "#111111",
+          ringColor: "#111111",
+          highlightColor: "#e60012",
+          ringStyle: "solid",
+          ringGlow: false,
+          trail: true,
+          trailPreset: "soft_glow",
+          trailColor: "#ffa5c2",
+          stars: true,
+          particlePreset: "star4",
+          particleColor: "#ff9bb8",
+        },
+      };
+
       // Default & configurable state
       const DEFAULT_CONFIG = {
         aspectRatio: "1:1",
@@ -4795,12 +4875,16 @@
         line1: "每当小球逃离，",
         line2: "就会增加两个小球",
         highlight: "两个",
-        highlightColor: "#e60012",
+        highlightColor: "#ef4444",
         countTpl: "小球总数：{count}",
         countPopFx: true,
-        bgColor: "#ffffff",
-        textColor: "#111111",
-        ringColor: "#111111",
+        bgColor: "#f8fafc",
+        textColor: "#18181b",
+        ringColor: "#18181b",
+        // Default orb visual skin (modern flat solid default)
+        defaultBallSkin: "flat_palette",
+        defaultBallBorder: "white",
+        defaultBallColor: "#3b82f6",
         // Background & chroma key (B2)
         bgMode: "solid",
         bgFitMode: "cover",
@@ -4862,13 +4946,13 @@
         ringGlow: false,
         ringGlowSize: 18,
         // Trails & particles
-        trail: true,
-        trailPreset: "soft_glow",
-        trailColor: "#ffa5c2",
+        trail: false,
+        trailPreset: "flat_match",
+        trailColor: "#3b82f6",
         trailLen: 10,
         stars: true,
-        particlePreset: "star4",
-        particleColor: "#ff9bb8",
+        particlePreset: "flat_geo",
+        particleColor: "#3b82f6",
         particleCount: 8,
         // Collision audio settings
         collisionAudioMode: "wall_and_ball",
@@ -8576,7 +8660,7 @@
               const sArr = Array.isArray(f.sprites) ? f.sprites : (f.sprite ? [f.sprite] : []);
               const pack = {
                 __arenaFighterCard: true,
-                version: "5.2",
+                version: "5.3",
                 name: f.name,
                 color: f.color,
                 spawnCount: f.spawnCount,
@@ -8753,7 +8837,7 @@
         return active[Math.floor(fxRng() * active.length)];
       }
 
-      function spawnStars(x, y, count = config.particleCount) {
+      function spawnStars(x, y, count = config.particleCount, sourceColor = null) {
         if (!config.stars) return;
         const n = Math.max(0, Math.round(count));
         const confettiPalette = ["#ff6b9d", "#ffd166", "#06d6a0", "#4ea8de", "#b388eb", "#ff9f1c"];
@@ -8765,8 +8849,11 @@
             config.particlePreset === "custom" && activeP.length > 0
               ? activeP[Math.floor(fxRng() * activeP.length)]
               : null;
-          const pColor =
-            config.particlePreset === "confetti"
+          const isFlatGeo = config.particlePreset === "flat_geo";
+          const geoShape = isFlatGeo ? (fxRng() < 0.5 ? "dot" : "square") : null;
+          const pColor = isFlatGeo
+            ? (sourceColor || config.particleColor)
+            : config.particlePreset === "confetti"
               ? confettiPalette[Math.floor(fxRng() * confettiPalette.length)]
               : config.particleColor;
           particles.push({
@@ -8776,10 +8863,11 @@
             vy: Math.sin(a) * sp - 40,
             life: 0,
             maxLife: 0.38 + fxRng() * 0.42,
-            size: 7 + fxRng() * 11,
+            size: isFlatGeo ? (6 + fxRng() * 9) : (7 + fxRng() * 11),
             rot: fxRng() * Math.PI * 2,
             rotSpd: (fxRng() - 0.5) * 8 + 2.5,
             kind: config.particlePreset,
+            geoShape,
             color: pColor,
             sprite: pSprite,
           });
@@ -9124,9 +9212,13 @@
         const sp = 220 + rng() * 320;
         const vx = Math.cos(a) * sp;
         const vy = -Math.abs(Math.sin(a)) * sp * 0.7 - 120;
-        balls.push(createBall(bestX, bestY, vx, vy, true));
+        const newBall = createBall(bestX, bestY, vx, vy, true);
+        balls.push(newBall);
         if (config.stars) {
-          ripples.push({ x: bestX, y: bestY, r, life: 0, maxLife: 0.26 });
+          const rpColor = config.particlePreset === "flat_geo"
+            ? ((typeof getBallAccentColor === "function" ? getBallAccentColor(newBall) : null) || config.particleColor)
+            : null;
+          ripples.push({ x: bestX, y: bestY, r, life: 0, maxLife: 0.26, color: rpColor });
         }
       }
 
@@ -9713,7 +9805,8 @@
                 layer.pulse = 1;
                 layer.flash = 1;
               }
-              spawnStars(eb.x, eb.y, config.particleCount);
+              const escColor = typeof getBallAccentColor === "function" ? getBallAccentColor(eb) : null;
+              spawnStars(eb.x, eb.y, config.particleCount, escColor);
               triggerSound("escape", 1);
 
               const shouldSpawn = ev.isOuter || (config.multiRingSpawnRule === "every_layer" && ev.isNewBreak);
@@ -11704,7 +11797,7 @@
       function getSampleAiSkillPack() {
         return {
           __arenaSkillPack: true,
-          version: "5.2",
+          version: "5.3",
           skills: [
             {
               id: "ai_starfall_barrage",
@@ -11738,9 +11831,9 @@
 
       function buildAiSkillPromptSpec() {
         return [
-          "请为「赛博斗蛐蛐工坊 v5.2」生成可直接导入的 JSON 技能包（仅输出纯 JSON，不要多余解释）。",
+          "请为「赛博斗蛐蛐工坊 v5.3」生成可直接导入的 JSON 技能包（仅输出纯 JSON，不要多余解释）。",
           "顶层结构：",
-          '{ "__arenaSkillPack": true, "version": "5.2", "skills": [ ...技能对象 ] }',
+          '{ "__arenaSkillPack": true, "version": "5.3", "skills": [ ...技能对象 ] }',
           "",
           "每个技能对象字段：",
           '- id: 英文小写下划线唯一标识（不要用 builtin_ 开头）',
@@ -12836,7 +12929,7 @@
             <button type="button" class="btn-sm" data-act="del" title="删除" style="padding:2px 6px;font-size:10.5px;">✕</button>
           `;
           row.querySelector('[data-act="exp"]').onclick = () => {
-            const blob = new Blob([JSON.stringify({ __arenaSkill: true, version: "5.2", ...sk }, null, 2)], { type: "application/json" });
+            const blob = new Blob([JSON.stringify({ __arenaSkill: true, version: "5.3", ...sk }, null, 2)], { type: "application/json" });
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
             a.href = url;
@@ -13488,26 +13581,62 @@
         }
       }
 
-      function drawDefaultOrb(r, hueShift) {
-        const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.32, r * 0.08, 0, 0, r);
-        const h = Math.round(344 + hueShift);
-        grad.addColorStop(0, "#ffffff");
-        grad.addColorStop(0.55, `hsl(${h}, 92%, 90%)`);
-        grad.addColorStop(1, `hsl(${h}, 86%, 72%)`);
-        ctx.fillStyle = grad;
+      function getBallFlatColor(b) {
+        if (config.defaultBallSkin === "flat_single") {
+          return config.defaultBallColor || "#3b82f6";
+        }
+        const pal = (typeof FLAT_BALL_PALETTE !== "undefined" && Array.isArray(FLAT_BALL_PALETTE) && FLAT_BALL_PALETTE.length > 0)
+          ? FLAT_BALL_PALETTE
+          : ["#ef4444", "#3b82f6", "#f59e0b", "#10b981", "#8b5cf6", "#06b6d4", "#f97316", "#ec4899"];
+        const idx = Math.abs(((b && b.id ? b.id : 1) - 1)) % pal.length;
+        return pal[idx];
+      }
+
+      function getBallAccentColor(b) {
+        if (!b || config.defaultBallSkin === "classic_gloss") return null;
+        if (b.sprite && b.sprite.img && b.sprite.img.complete && b.sprite.img.naturalWidth > 0) return null;
+        return getBallFlatColor(b);
+      }
+
+      function drawDefaultOrb(r, hueShift, ball) {
+        if (config.defaultBallSkin === "classic_gloss") {
+          const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.32, r * 0.08, 0, 0, r);
+          const h = Math.round(344 + hueShift);
+          grad.addColorStop(0, "#ffffff");
+          grad.addColorStop(0.55, `hsl(${h}, 92%, 90%)`);
+          grad.addColorStop(1, `hsl(${h}, 86%, 72%)`);
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.lineWidth = Math.max(2, r * 0.055);
+          ctx.strokeStyle = `hsl(${h}, 72%, 62%)`;
+          ctx.stroke();
+
+          // Gloss highlight
+          ctx.fillStyle = "rgba(255,255,255,0.78)";
+          ctx.beginPath();
+          ctx.ellipse(-r * 0.3, -r * 0.36, r * 0.28, r * 0.16, -0.55, 0, Math.PI * 2);
+          ctx.fill();
+          return;
+        }
+
+        // Modern flat solid orb (zero gradient, zero gloss highlight)
+        const borderMode = config.defaultBallBorder || "white";
+        const lw = borderMode === "none" ? 0 : Math.max(2, Math.min(3.5, r * 0.052));
+        const drawR = lw > 0 ? Math.max(1, r - lw * 0.5) : r;
+
+        ctx.fillStyle = getBallFlatColor(ball);
         ctx.beginPath();
-        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.arc(0, 0, drawR, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.lineWidth = Math.max(2, r * 0.055);
-        ctx.strokeStyle = `hsl(${h}, 72%, 62%)`;
-        ctx.stroke();
-
-        // Gloss highlight
-        ctx.fillStyle = "rgba(255,255,255,0.78)";
-        ctx.beginPath();
-        ctx.ellipse(-r * 0.3, -r * 0.36, r * 0.28, r * 0.16, -0.55, 0, Math.PI * 2);
-        ctx.fill();
+        if (lw > 0) {
+          ctx.lineWidth = lw;
+          ctx.strokeStyle = borderMode === "dark" ? "#18181b" : "#ffffff";
+          ctx.stroke();
+        }
       }
 
       function drawParticle(p, alpha) {
@@ -13531,7 +13660,16 @@
         }
 
         ctx.fillStyle = p.color || config.particleColor;
-        if (p.kind === "star5") {
+        if (p.kind === "flat_geo") {
+          if (p.geoShape === "square") {
+            const side = size * 1.15;
+            ctx.fillRect(-side * 0.5, -side * 0.5, side, side);
+          } else {
+            ctx.beginPath();
+            ctx.arc(0, 0, size * 0.62, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (p.kind === "star5") {
           ctx.beginPath();
           for (let i = 0; i < 10; i++) {
             const rad = i % 2 === 0 ? size : size * 0.44;
@@ -13770,7 +13908,7 @@
             ctx.fillText(label, 0, 1);
           }
         } else {
-          drawDefaultOrb(visualBaseR * vScale, b.hueShift);
+          drawDefaultOrb(visualBaseR * vScale, b.hueShift, b);
         }
       }
 
@@ -14551,7 +14689,26 @@
           for (const b of balls) {
             const len = b.trail.length;
             if (len < 2) continue;
-            if (mode === "solid_ribbon") {
+            if (mode === "flat_match") {
+              const matchHex = getBallAccentColor(b) || config.trailColor;
+              const matchRgb = hexToRgb(matchHex);
+              ctx.save();
+              ctx.lineCap = "round";
+              for (let i = 0; i < len - 1; i++) {
+                const p0 = b.trail[i];
+                const p1 = b.trail[i + 1];
+                const t = (i + 1) / len;
+                ctx.strokeStyle = cleanChroma
+                  ? matchHex
+                  : `rgba(${matchRgb.r}, ${matchRgb.g}, ${matchRgb.b}, ${(t * 0.72).toFixed(3)})`;
+                ctx.lineWidth = Math.max(2, b.r * 0.92 * t);
+                ctx.beginPath();
+                ctx.moveTo(p0.x, p0.y);
+                ctx.lineTo(p1.x, p1.y);
+                ctx.stroke();
+              }
+              ctx.restore();
+            } else if (mode === "solid_ribbon") {
               ctx.save();
               ctx.lineCap = "round";
               for (let i = 0; i < len - 1; i++) {
@@ -14649,16 +14806,23 @@
           drawRingLayer(ringLayers[k], k, alpha, gapHalf, gapCount, cleanChroma);
         }
 
-        // Spawn ripples (matching particle color)
+        // Spawn ripples (matching ball flat color when flat_geo is active, otherwise particle color)
+        const isFlatGeoRipple = config.particlePreset === "flat_geo";
         for (const rp of ripples) {
           const t = rp.life / rp.maxLife;
           const rad = rp.r * (0.5 + t);
-          const rAlpha = Math.max(0, (1 - t) * 0.52);
+          const rpHex = rp.color || config.particleColor;
+          const rpRgb = rp.color ? hexToRgb(rp.color) : rippleRgb;
+          const rAlpha = isFlatGeoRipple
+            ? Math.max(0, 0.65 * (1 - t))
+            : Math.max(0, (1 - t) * 0.52);
           ctx.save();
           ctx.strokeStyle = cleanChroma
-            ? config.particleColor
-            : `rgba(${rippleRgb.r}, ${rippleRgb.g}, ${rippleRgb.b}, ${rAlpha.toFixed(3)})`;
-          ctx.lineWidth = Math.max(2, 6 * (1 - t * 0.6));
+            ? rpHex
+            : `rgba(${rpRgb.r}, ${rpRgb.g}, ${rpRgb.b}, ${rAlpha.toFixed(3)})`;
+          ctx.lineWidth = isFlatGeoRipple
+            ? Math.max(2, 4 * (1 - t * 0.5))
+            : Math.max(2, 6 * (1 - t * 0.6));
           ctx.beginPath();
           ctx.arc(rp.x, rp.y, rad, 0, Math.PI * 2);
           ctx.stroke();
@@ -16366,8 +16530,8 @@
           const h1 = el("appMainTitle"), p = el("appSubTitle");
           if (h1) h1.textContent = isArena ? "赛博斗蛐蛐工坊" : "旋转缺口圆环逃离生成器";
           if (p) p.textContent = isArena
-            ? "v5.2 · 独立选手/地图/技能/排行榜菜单 · 4 大流派技能战斗 · AI 技能包导入 · WebCodecs 导出"
-            : "v5.2 · 零外部依赖离线版 · 双模式独立菜单 · 智能导播全屏观战 · WebCodecs 导出";
+            ? "v5.3 · 独立选手/地图/技能/排行榜菜单 · 4 大流派技能战斗 · AI 技能包导入 · WebCodecs 导出"
+            : "v5.3 · 零外部依赖离线版 · 现代扁平纯色默认皮肤 · 智能导播全屏观战 · WebCodecs 导出";
         };
         const switchAppMode = (mode) => {
           const target = mode === "cyber_arena" ? "cyber_arena" : "classic_ring";
@@ -16716,7 +16880,7 @@
         });
         el("btnExportArenaRank").addEventListener("click", () => {
           const rows = arenaFighters.map((f) => computeFighterPowerBreakdown(f));
-          const blob = new Blob([JSON.stringify({ version: "5.2", exportedAt: new Date().toISOString(), ranking: rows.map((r) => ({ name: r.fighter.name, tier: r.tier, totalScore: r.totalScore, paperScore: r.paperScore, actualScore: r.actualScore, stats: r.stats })) }, null, 2)], { type: "application/json" });
+          const blob = new Blob([JSON.stringify({ version: "5.3", exportedAt: new Date().toISOString(), ranking: rows.map((r) => ({ name: r.fighter.name, tier: r.tier, totalScore: r.totalScore, paperScore: r.paperScore, actualScore: r.actualScore, stats: r.stats })) }, null, 2)], { type: "application/json" });
           const url = URL.createObjectURL(blob);
           const a = document.createElement("a");
           a.href = url; a.download = `arena-leaderboard-${Date.now()}.json`;
@@ -17618,8 +17782,8 @@
         const h1 = el("appMainTitle"), p = el("appSubTitle");
         if (h1) h1.textContent = isArena ? "赛博斗蛐蛐工坊" : "旋转缺口圆环逃离生成器";
         if (p) p.textContent = isArena
-          ? "v5.2 · 独立选手/地图/技能/排行榜菜单 · 4 大流派技能战斗 · AI 技能包导入 · WebCodecs 导出"
-          : "v5.2 · 零外部依赖离线版 · 双模式独立菜单 · 智能导播全屏观战 · WebCodecs 导出";
+          ? "v5.3 · 独立选手/地图/技能/排行榜菜单 · 4 大流派技能战斗 · AI 技能包导入 · WebCodecs 导出"
+          : "v5.3 · 零外部依赖离线版 · 现代扁平纯色默认皮肤 · 智能导播全屏观战 · WebCodecs 导出";
         if (el("arenaAspectRatio")) el("arenaAspectRatio").value = config.arenaAspectRatio || "1:1";
         if (el("arenaExportRes")) el("arenaExportRes").value = String(config.arenaExportRes || 1080);
         if (el("arenaExportFps")) el("arenaExportFps").value = String(config.arenaExportFps || 60);
@@ -18261,12 +18425,16 @@
         config.outerRingCollision = typeof parsed.outerRingCollision === "boolean" ? parsed.outerRingCollision : true;
         config.pauseOnReset = typeof parsed.pauseOnReset === "boolean" ? parsed.pauseOnReset : true;
         config.countPopFx = typeof parsed.countPopFx === "boolean" ? parsed.countPopFx : true;
-        config.bgColor = typeof config.bgColor === "string" && config.bgColor ? config.bgColor : "#ffffff";
-        config.textColor = typeof config.textColor === "string" && config.textColor ? config.textColor : "#111111";
-        config.ringColor = typeof config.ringColor === "string" && config.ringColor ? config.ringColor : "#111111";
+        config.bgColor = typeof config.bgColor === "string" && config.bgColor ? config.bgColor : "#f8fafc";
+        config.textColor = typeof config.textColor === "string" && config.textColor ? config.textColor : "#18181b";
+        config.ringColor = typeof config.ringColor === "string" && config.ringColor ? config.ringColor : "#18181b";
+        config.highlightColor = typeof config.highlightColor === "string" && config.highlightColor ? config.highlightColor : "#ef4444";
         config.ringColor2 = typeof config.ringColor2 === "string" && config.ringColor2 ? config.ringColor2 : "#ff4d79";
-        config.trailColor = typeof config.trailColor === "string" && config.trailColor ? config.trailColor : "#ffa5c2";
-        config.particleColor = typeof config.particleColor === "string" && config.particleColor ? config.particleColor : "#ff9bb8";
+        config.trailColor = typeof config.trailColor === "string" && config.trailColor ? config.trailColor : "#3b82f6";
+        config.particleColor = typeof config.particleColor === "string" && config.particleColor ? config.particleColor : "#3b82f6";
+        config.defaultBallSkin = ["flat_palette", "flat_single", "classic_gloss"].includes(config.defaultBallSkin) ? config.defaultBallSkin : "flat_palette";
+        config.defaultBallBorder = ["white", "none", "dark"].includes(config.defaultBallBorder) ? config.defaultBallBorder : "white";
+        config.defaultBallColor = typeof config.defaultBallColor === "string" && config.defaultBallColor ? config.defaultBallColor : "#3b82f6";
         config.bgMode = ["solid", "image", "chroma_green", "chroma_blue", "chroma_magenta"].includes(config.bgMode) ? config.bgMode : "solid";
         config.bgFitMode = ["cover", "contain", "stretch"].includes(config.bgFitMode) ? config.bgFitMode : "cover";
         config.bgOpacity = Math.max(0.1, Math.min(1, Number(config.bgOpacity) || 1));
@@ -18316,10 +18484,26 @@
         config.dynReverseOnEscape = !!config.dynReverseOnEscape;
         config.ballSizeMode = ["fixed", "shrink_new", "shrink_all", "random_range"].includes(config.ballSizeMode) ? config.ballSizeMode : "fixed";
         config.ballShrinkPct = Math.max(0, Math.min(8, Number(config.ballShrinkPct) || 0));
-        config.trailPreset = ["soft_glow", "solid_ribbon", "rainbow", "ghost", "sparkle_dots"].includes(config.trailPreset) ? config.trailPreset : "soft_glow";
+        config.trail = typeof parsed.trail === "boolean" ? parsed.trail : false;
+        config.trailPreset = ["flat_match", "soft_glow", "solid_ribbon", "rainbow", "ghost", "sparkle_dots"].includes(config.trailPreset) ? config.trailPreset : "flat_match";
         config.trailLen = Math.max(4, Math.min(28, Number(config.trailLen) || 10));
-        config.particlePreset = ["star4", "star5", "heart", "circle", "confetti", "petal", "custom"].includes(config.particlePreset) ? config.particlePreset : "star4";
+        config.particlePreset = ["flat_geo", "star4", "star5", "heart", "circle", "confetti", "petal", "custom"].includes(config.particlePreset) ? config.particlePreset : "flat_geo";
         config.particleCount = Math.max(3, Math.min(24, Number(config.particleCount) || 8));
+        // Seamless upgrade: untouched legacy default visual cache migrates cleanly to modern flat solid skin
+        if (
+          parsed.defaultBallSkin === undefined &&
+          parsed.bgColor === "#ffffff" &&
+          parsed.textColor === "#111111" &&
+          parsed.ringColor === "#111111" &&
+          parsed.highlightColor === "#e60012" &&
+          parsed.trail === true &&
+          parsed.trailPreset === "soft_glow" &&
+          parsed.particlePreset === "star4" &&
+          typeof VISUAL_SKIN_PRESETS !== "undefined" &&
+          VISUAL_SKIN_PRESETS.flat_modern
+        ) {
+          Object.assign(config, VISUAL_SKIN_PRESETS.flat_modern);
+        }
         config.safetyMax = Math.max(20, Math.min(300, Number(config.safetyMax) || 120));
         // Backward-compatibility migration for legacy audioChaos JSON configs
         if (typeof parsed.collisionAudioMode !== "string" && typeof parsed.audioChaos === "string") {
@@ -18876,7 +19060,7 @@
         const rawAssets = p.assets || {};
         const pack = {
           __ringEscapePack: true,
-          version: "5.2",
+          version: "5.3",
           name: p.name,
           exportedAt: new Date().toISOString(),
           config: p.fullConfig ? { ...p.fullConfig } : { ...config },
@@ -19952,7 +20136,7 @@
           showToast("正在打包完整主题包…");
           const pack = {
             __ringEscapePack: true,
-            version: "5.2",
+            version: "5.3",
             exportedAt: new Date().toISOString(),
             config: { ...config },
             assets: {
@@ -20306,6 +20490,49 @@
         el("rngBaseRadiusQuick").addEventListener("input", (e) => applyBaseRadius(e.target.value));
 
         el("spritePickMode").addEventListener("change", (e) => (config.spritePickMode = e.target.value));
+        const applyVisualSkinPreset = (presetKey, label) => {
+          const preset = typeof VISUAL_SKIN_PRESETS !== "undefined" ? VISUAL_SKIN_PRESETS[presetKey] : null;
+          if (!preset) return;
+          Object.assign(config, preset);
+          bgCacheKey = "";
+          syncControlsFromConfig();
+          renderSpriteList();
+          saveConfigNow();
+          showToast(`已切换画布默认皮肤：${label}`);
+        };
+        if (el("btnSkinFlatModern")) {
+          el("btnSkinFlatModern").addEventListener("click", () => applyVisualSkinPreset("flat_modern", "现代扁平纯色"));
+        }
+        if (el("btnSkinClassicGloss")) {
+          el("btnSkinClassicGloss").addEventListener("click", () => applyVisualSkinPreset("classic_gloss", "旧版高光粉球"));
+        }
+        if (el("defaultBallSkin")) {
+          el("defaultBallSkin").addEventListener("change", (e) => {
+            config.defaultBallSkin = e.target.value;
+            const cWrap = el("defaultBallColorWrap");
+            const bWrap = el("defaultBallBorderWrap");
+            if (cWrap) cWrap.style.display = config.defaultBallSkin === "flat_single" ? "" : "none";
+            if (bWrap) bWrap.style.display = config.defaultBallSkin === "classic_gloss" ? "none" : "";
+            const flatBtn = el("btnSkinFlatModern");
+            const classicBtn = el("btnSkinClassicGloss");
+            if (flatBtn) flatBtn.classList.toggle("btn-soft", config.defaultBallSkin !== "classic_gloss");
+            if (classicBtn) classicBtn.classList.toggle("btn-soft", config.defaultBallSkin === "classic_gloss");
+            renderSpriteList();
+            scheduleSaveConfig();
+          });
+        }
+        if (el("defaultBallBorder")) {
+          el("defaultBallBorder").addEventListener("change", (e) => {
+            config.defaultBallBorder = e.target.value;
+            scheduleSaveConfig();
+          });
+        }
+        if (el("colorDefaultBall")) {
+          el("colorDefaultBall").addEventListener("input", (e) => {
+            config.defaultBallColor = e.target.value;
+            scheduleSaveConfig();
+          });
+        }
         el("chkCircleClip").addEventListener("change", (e) => (config.circleClip = e.target.checked));
         el("spriteFitMode").addEventListener("change", (e) => (config.spriteFitMode = e.target.value));
         el("rngSpriteScale").addEventListener("input", (e) => {
@@ -21232,7 +21459,7 @@
           userTouchedSlots.add("particleSprites");
           particleSprites.forEach((s) => URL.revokeObjectURL(s.url));
           particleSprites.length = 0;
-          if (config.particlePreset === "custom") { config.particlePreset = "star4"; el("particlePreset").value = "star4"; }
+          if (config.particlePreset === "custom") { config.particlePreset = DEFAULT_CONFIG.particlePreset; el("particlePreset").value = DEFAULT_CONFIG.particlePreset; }
           renderParticleSpriteList();
           saveAssetSlotToDB("particleSprites");
           showToast("已清空自定义微粒图");
@@ -21600,6 +21827,20 @@
         el("chkChromaCleanEdges").checked = !!config.chromaCleanEdges;
 
         el("spritePickMode").value = config.spritePickMode;
+        const ballSkinEl = el("defaultBallSkin");
+        if (ballSkinEl) ballSkinEl.value = config.defaultBallSkin || "flat_palette";
+        const ballBorderEl = el("defaultBallBorder");
+        if (ballBorderEl) ballBorderEl.value = config.defaultBallBorder || "white";
+        const ballColorEl = el("colorDefaultBall");
+        if (ballColorEl) ballColorEl.value = config.defaultBallColor || "#3b82f6";
+        const ballColorWrap = el("defaultBallColorWrap");
+        if (ballColorWrap) ballColorWrap.style.display = config.defaultBallSkin === "flat_single" ? "" : "none";
+        const ballBorderWrap = el("defaultBallBorderWrap");
+        if (ballBorderWrap) ballBorderWrap.style.display = config.defaultBallSkin === "classic_gloss" ? "none" : "";
+        const flatSkinBtn = el("btnSkinFlatModern");
+        const classicSkinBtn = el("btnSkinClassicGloss");
+        if (flatSkinBtn) flatSkinBtn.classList.toggle("btn-soft", config.defaultBallSkin !== "classic_gloss");
+        if (classicSkinBtn) classicSkinBtn.classList.toggle("btn-soft", config.defaultBallSkin === "classic_gloss");
         el("chkCircleClip").checked = !!config.circleClip;
         el("spriteFitMode").value = config.spriteFitMode;
         el("rngSpriteScale").value = config.spriteScale;
@@ -21926,8 +22167,14 @@
         const list = el("spriteList");
         list.innerHTML = "";
         const enabledCount = spriteAssets.filter((s) => s.enabled !== false).length;
+        const defaultBallLbl =
+          config.defaultBallSkin === "classic_gloss"
+            ? "默认高光粉球"
+            : config.defaultBallSkin === "flat_single"
+              ? "默认扁平单色球"
+              : "默认扁平多色球";
         el("spriteCountLabel").textContent =
-          spriteAssets.length === 0 ? "默认粉白圆球" : `已载入 ${spriteAssets.length} 张（启用 ${enabledCount}）`;
+          spriteAssets.length === 0 ? defaultBallLbl : `已载入 ${spriteAssets.length} 张（启用 ${enabledCount}）`;
         spriteAssets.forEach((s, idx) => {
           const chip = document.createElement("div");
           chip.className = "thumb-chip" + (s.enabled === false ? " disabled" : "");
